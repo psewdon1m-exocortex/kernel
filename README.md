@@ -1,8 +1,10 @@
 # Exocortex Kernel
 
-## Outdoor service tokens · Pluto
+## Outdoor service tokens · Pluto and Neptune Windows
 
-Settings → Security provides individually named Outdoor service tokens, disclosed once on creation or rotation. These external credentials can resolve only `services.saturn.sni`, `services.saturn.port` and `repositories.pluto.url` through `POST /api/v1/register/resolve`. Secret values, full Register/Constitution access, operator APIs and internal machine control are denied. Revoke and rotation invalidate the former token immediately; Saturn folder access remains a separate pipeline capability. Configure the three non-secret Register values through the existing Volt reference workflow before enrolling Pluto.
+Settings → Security provides individually named Outdoor service tokens, disclosed once on creation or rotation. Choose the **Pluto outdoor token** or **Neptune outdoor token** preset; Kernel stores the preset and enforces its exact, versioned Register key allow-list. Neptune Windows uses the outdoor-only `POST /api/v1/outdoor/resolve` endpoint, which rejects the shared internal Kernel service token. Existing Pluto clients and pre-preset Pluto tokens remain compatible with `POST /api/v1/register/resolve`; an omitted preset in legacy token-creation automation is interpreted as `pluto-v1` during the migration window.
+
+The `pluto-v1` preset permits `services.saturn.sni`, `services.saturn.port` and `repositories.pluto.url`. The `neptune-v1` preset permits those Saturn coordinates required for Windows synchronization (`services.saturn.sni`, `services.saturn.port`, `services.saturn.paths.sync`, `services.saturn.paths.sync_preferences`) plus `repositories.neptune.url`. Secret values, full Register/Constitution access, operator APIs and internal machine control are denied. Revoke and rotation invalidate the former token immediately; Saturn folder access remains a separate device credential.
 
 > Documentation authority: the workspace-wide [Part 00](https://github.com/psewdon1m-exocortex/general/blob/main/PART_00_SYSTEM_UNIFICATION_SPECIFICATION.md)
 > and its applicable Parts are normative. This repository documents

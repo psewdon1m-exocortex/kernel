@@ -4,6 +4,15 @@ This document specializes [Part 00 — system unification specification](https:/
 
 ## Unreleased
 
+## 0.3.12
+
+- Add exact `pluto-v1` and `neptune-v1` Outdoor token presets with bounded
+  Register allow-lists, persistent audit metadata and operator UI selection.
+- Add the Outdoor-only `/api/v1/outdoor/resolve` endpoint for Neptune while
+  preserving the internal Pluto registration resolver and denying shared
+  internal service credentials on the new boundary.
+- Pin the published Updater 0.6.17 and Neptune 0.1.16 host-helper artifacts.
+
 ## 0.3.11
 
 - Grant the standard host-bound Updater principal exactly the two Saturn

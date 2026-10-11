@@ -11,6 +11,7 @@ test("creates, rotates and confirms revoke of an Outdoor token without exposing 
   await expect(panel.getByRole("heading", { name: "Outdoor service tokens" })).toBeVisible();
   const name = `Linux files ${Date.now()}`;
   await panel.getByLabel("Token name", { exact: true }).fill(name);
+  await panel.getByLabel("Token preset", { exact: true }).selectOption("pluto-v1");
   await panel.getByRole("button", { name: "Create token", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Outdoor service token", exact: true });
   await expect(dialog).toBeVisible();
@@ -18,6 +19,7 @@ test("creates, rotates and confirms revoke of an Outdoor token without exposing 
   expect(original).toMatch(/^[A-Za-z0-9_-]{43}$/);
   await dialog.getByRole("button", { name: "Done", exact: true }).click();
   const item = panel.locator(".outdoor-token").filter({ hasText: name });
+  await expect(item).toContainText("Pluto outdoor token");
   await expect(item).toContainText("Active");
   await expect(panel).not.toContainText(original);
   await item.getByRole("button", { name: "Rotate token", exact: true }).click();

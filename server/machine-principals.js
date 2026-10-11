@@ -5,13 +5,32 @@ const KEY = /^[A-Za-z0-9][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*$/;
 const HASH = /^[a-f0-9]{64}$/;
 const invalid = () => Object.assign(new Error("Invalid machine principal configuration"), { status: 400, code: "MACHINE_PRINCIPAL_INVALID" });
 export const PRINCIPALS_SETTING = "machine_principals_v1";
-export const OUTDOOR_KEYS = ["services.saturn.sni", "services.saturn.port", "repositories.pluto.url"];
+export const OUTDOOR_PRESETS = Object.freeze({
+  "pluto-v1": Object.freeze(["services.saturn.sni", "services.saturn.port", "repositories.pluto.url"]),
+  "neptune-v1": Object.freeze([
+    "services.saturn.sni",
+    "services.saturn.port",
+    "services.saturn.paths.sync",
+    "services.saturn.paths.sync_preferences",
+    "repositories.neptune.url",
+  ]),
+});
+// Backward-compatible export for Pluto qualification tooling and legacy callers.
+export const OUTDOOR_KEYS = OUTDOOR_PRESETS["pluto-v1"];
+
+export function outdoorPreset(principal) {
+  return principal.preset ?? "pluto-v1";
+}
+
+function sameKeys(left, right) {
+  return left.length === right.length && left.every(key => right.includes(key));
+}
 
 export function validatePrincipals(input) {
   if (!Array.isArray(input) || input.length > 256) throw invalid();
   const ids = new Set(), hashes = new Set();
   for (const item of input) {
-    if (!item || Object.keys(item).some(key => !["id", "token_sha256", "allowed_keys", "enabled", "wyvern", "wyvern_enroll", "profile", "name"].includes(key)) ||
+    if (!item || Object.keys(item).some(key => !["id", "token_sha256", "allowed_keys", "enabled", "wyvern", "wyvern_enroll", "profile", "name", "preset"].includes(key)) ||
         !ID.test(item.id) || !HASH.test(item.token_sha256) || typeof item.enabled !== "boolean" ||
         !Array.isArray(item.allowed_keys) || item.allowed_keys.length > 128 ||
         item.allowed_keys.some(key => typeof key !== "string" || key.length > 128 || !KEY.test(key)) ||
@@ -19,7 +38,11 @@ export function validatePrincipals(input) {
     ids.add(item.id); hashes.add(item.token_sha256);
     if (item.profile !== undefined && item.profile !== "outdoor") throw invalid();
     if (item.name !== undefined && (typeof item.name !== "string" || !item.name.trim() || item.name.length > 80 || /[\r\n\x00]/.test(item.name))) throw invalid();
-    if (item.profile === "outdoor" && (item.wyvern !== undefined || item.wyvern_enroll !== undefined || item.allowed_keys.some(key => !OUTDOOR_KEYS.includes(key)))) throw invalid();
+    if (item.preset !== undefined && (item.profile !== "outdoor" || !Object.hasOwn(OUTDOOR_PRESETS, item.preset))) throw invalid();
+    if (item.profile === "outdoor") {
+      const preset = outdoorPreset(item);
+      if (item.wyvern !== undefined || item.wyvern_enroll !== undefined || !sameKeys(item.allowed_keys, OUTDOOR_PRESETS[preset])) throw invalid();
+    }
     if (item.wyvern !== undefined && (!item.wyvern || Object.keys(item.wyvern).some(key => !["instance_id", "role"].includes(key)) ||
         !ID.test(item.wyvern.instance_id) || !["manager", "runtime"].includes(item.wyvern.role))) throw invalid();
     if (item.wyvern_enroll !== undefined && (!item.wyvern_enroll || Object.keys(item.wyvern_enroll).some(key => !["instance_id", "host_id"].includes(key)) ||

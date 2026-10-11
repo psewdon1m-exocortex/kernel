@@ -702,7 +702,17 @@ export function createKernelApp(options) {
         "This endpoint is available to internal services only.",
       );
     }
-    if (req.auth.principal?.profile === "outdoor" && !(req.method === "POST" && req.path === "/api/v1/register/resolve")) return machineError(req, res, 403, "OUTDOOR_SCOPE_DENIED", "Outdoor services may resolve only approved discovery keys.");
+    if (req.auth.principal?.profile === "outdoor" && !(req.method === "POST" && ["/api/v1/register/resolve", "/api/v1/outdoor/resolve"].includes(req.path))) return machineError(req, res, 403, "OUTDOOR_SCOPE_DENIED", "Outdoor services may resolve only approved discovery keys.");
+    res.setHeader("Cache-Control", "no-store, private");
+    res.setHeader("Pragma", "no-cache");
+    next();
+  }
+
+  function requireOutdoor(req, res, next) {
+    req.auth = resolveAuth(req);
+    if (!req.auth) return machineError(req, res, 401, "OUTDOOR_AUTH_REQUIRED", "A valid outdoor token is required.");
+    if (req.auth.kind !== "service" || req.auth.principal?.profile !== "outdoor")
+      return machineError(req, res, 403, "OUTDOOR_TOKEN_REQUIRED", "This endpoint accepts outdoor tokens only.");
     res.setHeader("Cache-Control", "no-store, private");
     res.setHeader("Pragma", "no-cache");
     next();
@@ -867,7 +877,7 @@ export function createKernelApp(options) {
     });
   });
 
-  app.post("/api/v1/register/resolve", requireMachine, async (req, res, next) => {
+  const resolveRegister = async (req, res, next) => {
     try {
       const submitted = req.body?.keys;
       if (
@@ -948,7 +958,11 @@ export function createKernelApp(options) {
       machineAudit(req, "failed", { code: error?.code ?? "INTERNAL_ERROR" });
       next(error);
     }
-  });
+  };
+  // Keep the original endpoint for existing Pluto and internal-service clients.
+  app.post("/api/v1/register/resolve", requireMachine, resolveRegister);
+  // New outdoor clients use this route so an internal shared service token can never be accepted by mistake.
+  app.post("/api/v1/outdoor/resolve", requireOutdoor, resolveRegister);
 
   function constitutionState() {
     const document = store.getDocument("constitution");

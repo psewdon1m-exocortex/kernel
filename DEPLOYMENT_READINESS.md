@@ -22,6 +22,15 @@ Keep the Access Key and helper-recovery passphrase separately from their archive
 
 ## Acceptance evidence
 
+Outdoor enrollment now uses explicit `pluto-v1` and `neptune-v1` presets.
+The presets own exact Register allow-lists, are persisted with every token and
+remain visible in audit output. Neptune resolves only its Saturn connection,
+sync defaults and release source through `POST /api/v1/outdoor/resolve`;
+internal shared service credentials are rejected on that route. Pluto keeps
+the existing internal registration resolver. Unit and browser contract tests
+cover preset issuance, unknown-preset rejection, scope isolation, revocation,
+UI selection and the separation between Outdoor and internal credentials.
+
 The local host-recovery discovery correction grants the standard Updater
 bootstrap principal only `services.saturn.sni` and `services.saturn.port` in
 addition to its existing release keys. `tests/updater-recovery-discovery.test.js`
@@ -42,8 +51,8 @@ selects Register coordinates instead of a stale saved URL and never bypasses
 production deployment has not been verified by these local tests.
 Only Kernel requires a runtime update for this permission correction. The
 existing Updater client already requests these two keys and its normal TUI
-form already accepts only the setup code. The Kernel source change has not
-been published or deployed.
+form already accepts only the setup code. The permission correction was
+published in Kernel 0.3.11; deployment remains an operator-controlled action.
 
 The seven-area policy in .github/pre-push-gate.json is required after native CI verification. Public indexing is intentionally not applicable. For an uncommitted local review run the gate with --worktree after the native checks. Gate PASS checks policy/evidence/verification linkage; it is not a substitute for executing the integration scenarios.
 
