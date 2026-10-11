@@ -88,7 +88,7 @@ test("legacy Updater grant gains Window once while later operator restrictions p
   let app = createKernelApp(options);
   t.after(() => { app.locals.kernel.close(); rmSync(directory, { recursive: true, force: true }); });
   const original = principal(app);
-  const legacyKeys = original.allowed_keys.filter(key => key !== "repositories.window.url");
+  const legacyKeys = original.allowed_keys.filter(key => key.startsWith("repositories.") && key !== "repositories.window.url");
   app.locals.kernel.store.setSetting(PRINCIPALS_SETTING, JSON.stringify([{ ...original, allowed_keys: legacyKeys }]));
   app.locals.kernel.store.setSetting(windowGrantMarker, "");
   app.locals.kernel.close();

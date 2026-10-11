@@ -22,6 +22,29 @@ Keep the Access Key and helper-recovery passphrase separately from their archive
 
 ## Acceptance evidence
 
+The local host-recovery discovery correction grants the standard Updater
+bootstrap principal only `services.saturn.sni` and `services.saturn.port` in
+addition to its existing release keys. `tests/updater-recovery-discovery.test.js`
+checks resolution, all-or-nothing mixed-batch denial, original four/five-key
+migration, repeat startup, token preservation and deliberate scope restriction
+or revocation. `tests/updater-recovery-http.test.js` also runs the actual Kernel
+HTTP app and production Volt HTTP client against a synthetic Volt endpoint.
+It reproduces HTTP 403 for historical four/five-key grants, upgrades their
+persisted state and verifies discovery succeeds without rotating credentials;
+later revocation remains effective after restart.
+
+Set `UPDATER_HTTP_TEST_SOURCE` to the absolute Updater checkout path and run
+`node --test tests/updater-recovery-http.test.js` to include the real Go
+`ResolveOrigin` client for all five host scopes. That extension uses Docker and
+a disposable trusted TLS proxy. It verifies repeated live/cached discovery
+selects Register coordinates instead of a stale saved URL and never bypasses
+403 with that saved address. The Volt endpoint is a synthetic HTTP fixture;
+production deployment has not been verified by these local tests.
+Only Kernel requires a runtime update for this permission correction. The
+existing Updater client already requests these two keys and its normal TUI
+form already accepts only the setup code. The Kernel source change has not
+been published or deployed.
+
 The seven-area policy in .github/pre-push-gate.json is required after native CI verification. Public indexing is intentionally not applicable. For an uncommitted local review run the gate with --worktree after the native checks. Gate PASS checks policy/evidence/verification linkage; it is not a substitute for executing the integration scenarios.
 
 Qualify the connected system with real HTTP Kernel→Volt authentication, clean archives/restores, PostgreSQL and pinned SFTP, independent Volt mirror, Windows folder synchronization, network interruption/replay, signed artifact rejection, unauthenticated-edge negative cases and helper installation/reuse. Record PASS, FAIL and NOT_RUN separately. Production credentials, signed publication and actual deployment remain operator provisioning operations.

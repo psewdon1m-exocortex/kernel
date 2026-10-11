@@ -4,6 +4,15 @@ This document specializes [Part 00 — system unification specification](https:/
 
 ## Unreleased
 
+## 0.3.11
+
+- Grant the standard host-bound Updater principal exactly the two Saturn
+  discovery keys required for host recovery. Migrate unchanged bootstrap grants
+  once, preserving custom scopes, revocation, deletion and token identity.
+- Verify original four/five-key migration through real Kernel and Volt HTTP
+  transport and the Go Updater discovery client for all five host services.
+- Pin the published Updater 0.6.16 host-helper artifact.
+
 ## 0.3.10
 
 - Add scoped Outdoor access-token lifecycle management while preserving

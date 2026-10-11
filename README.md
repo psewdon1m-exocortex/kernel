@@ -219,11 +219,18 @@ token нельзя переиспользовать как scoped principal.
 
 При bootstrap Kernel выдаёт Updater отдельный host-bound principal с доступом
 к `repositories.updater.url`, `repositories.neptune.url`,
-`repositories.gryphon.url`, `repositories.wyvern.url` и
-`repositories.window.url`. Версия 0.3.8 один раз добавляет Window к прежнему
+`repositories.gryphon.url`, `repositories.wyvern.url`,
+`repositories.window.url`, `services.saturn.sni` и `services.saturn.port`.
+Два ключа Saturn разрешают поиск recovery-хранилища для host-служб; доступ
+к service tokens и остальному Register не выдаётся. Версия 0.3.8 один раз добавляет Window к прежнему
 стандартному набору из четырёх ключей. Если оператор уже менял список ключей
 или отключил principal, миграция сохраняет его решение; последующий отзыв
-Window также не отменяется при перезапуске.
+Window также не отменяется при перезапуске. Следующая миграция один раз добавляет
+два ключа Saturn только к неизменённому стандартному набору bootstrap principal;
+отключённые, удалённые и настроенные оператором principals сохраняются.
+На прежнем Kernel явный `Advanced: recovery Saturn origin override` в Updater
+позволяет указать HTTPS origin. Обычная регистрация после HTTP 403 не использует
+сохранённый адрес автоматически.
 
 `POST /api/v1/register/resolve` принимает необязательные
 `expected_register_revision` и `expected_volt_revisions` (key → revision).

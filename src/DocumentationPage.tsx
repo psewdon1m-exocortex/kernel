@@ -210,7 +210,8 @@ docker compose ps`}</pre>
         <pre>{`docker compose ps
 docker compose logs --tail=200 kernel`}</pre>
         <h3>Service Receives 401 Or 403</h3>
-        <p>Confirm that the service uses the current Kernel service token and requests a read-only service endpoint. Operator endpoints require a browser session.</p>
+        <p>Confirm that the caller uses its current Kernel credential and its principal permits every requested Register key. Operator endpoints require a browser session.</p>
+        <p>Updater host recovery resolves services.saturn.sni and services.saturn.port with its host machine principal. The standard bootstrap grants those two discovery keys; customized principals retain their operator-selected scope. On an older Kernel, the root Updater TUI offers Advanced: recovery Saturn origin override for an explicit HTTPS address. Authorization denial never silently selects a saved address.</p>
         <h3>Consumer Uses An Old Revision</h3>
         <p>Check the consumer cache checksum and its last successful refresh. A valid cached revision is expected during Kernel downtime; a checksum failure must prevent the new snapshot from replacing it.</p>
       </>

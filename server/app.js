@@ -461,9 +461,12 @@ export function createKernelApp(options) {
 		const id = "updater_" + updaterHostID;
 		const marker = "updater_machine_bootstrap_" + updaterHostID;
 		const windowGrantMarker = "updater_machine_window_grant_v1_" + updaterHostID;
+		const saturnGrantMarker = "updater_machine_saturn_grant_v1_" + updaterHostID;
 		const legacyKeys = ["repositories.updater.url", "repositories.neptune.url", "repositories.gryphon.url", "repositories.wyvern.url"];
+		const releaseKeys = [...legacyKeys, "repositories.window.url"];
+		const saturnKeys = ["services.saturn.sni", "services.saturn.port"];
 		const principal = { id, token_sha256, enabled: true,
-			allowed_keys: [...legacyKeys, "repositories.window.url"],
+			allowed_keys: [...releaseKeys, ...saturnKeys],
 			wyvern_enroll: { instance_id: updaterHostID, host_id: updaterHostID } };
 		const current = loadPrincipals(store);
 		const existing = current.find(item => item.id === id);
@@ -477,12 +480,21 @@ export function createKernelApp(options) {
 			legacyKeys.every(key => existing.allowed_keys.includes(key)) &&
 			existing.wyvern_enroll?.instance_id === updaterHostID &&
 			existing.wyvern_enroll?.host_id === updaterHostID;
+		const currentKeys = migrateWindowGrant ? [...existing.allowed_keys, "repositories.window.url"] : existing?.allowed_keys;
+		const migrateSaturnGrant = existing && provisioned === token_sha256 &&
+			!store.getSetting(saturnGrantMarker) && existing.enabled &&
+			currentKeys.length === releaseKeys.length &&
+			releaseKeys.every(key => currentKeys.includes(key)) &&
+			existing.wyvern_enroll?.instance_id === updaterHostID &&
+			existing.wyvern_enroll?.host_id === updaterHostID;
+		const addedKeys = [...(migrateWindowGrant ? ["repositories.window.url"] : []), ...(migrateSaturnGrant ? saturnKeys : [])];
 		store.transaction(() => {
 			if (!existing && !provisioned) store.setSetting(PRINCIPALS_SETTING, JSON.stringify(validatePrincipals([...current, principal])));
-			if (migrateWindowGrant) store.setSetting(PRINCIPALS_SETTING, JSON.stringify(validatePrincipals(current.map(item =>
-				item.id === id ? { ...item, allowed_keys: [...item.allowed_keys, "repositories.window.url"] } : item))));
+			if (addedKeys.length) store.setSetting(PRINCIPALS_SETTING, JSON.stringify(validatePrincipals(current.map(item =>
+				item.id === id ? { ...item, allowed_keys: [...item.allowed_keys, ...addedKeys] } : item))));
 			if (!provisioned) store.setSetting(marker, token_sha256);
 			if (!store.getSetting(windowGrantMarker)) store.setSetting(windowGrantMarker, token_sha256);
+			if (!store.getSetting(saturnGrantMarker)) store.setSetting(saturnGrantMarker, token_sha256);
 		});
 	}
   const storedVoltConnection = store.getVoltConnectionSettings();
