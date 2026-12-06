@@ -4,6 +4,13 @@ This document specializes [Part 00 — system unification specification](https:/
 
 ## Unreleased
 
+## 0.3.13
+
+- Add the canonical Servitor source to the existing host machine policy.
+  Existing principals keep their scoped tokens and recovery registrations.
+- Pin the signed Servitor 0.6.19 transition bundle and refresh npm
+  dependencies flagged by the production audit.
+
 ## 0.3.12
 
 - Add exact `pluto-v1` and `neptune-v1` Outdoor token presets with bounded
