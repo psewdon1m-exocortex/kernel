@@ -4,6 +4,7 @@ import { loadPrincipals, validatePrincipals, PRINCIPALS_SETTING, OUTDOOR_PRESETS
 const PRESETS = Object.freeze([
   { id: "pluto-v1", label: "Pluto outdoor token", description: "Saturn discovery and Pluto releases." },
   { id: "neptune-v1", label: "Neptune outdoor token", description: "Saturn synchronization discovery and Neptune releases." },
+  { id: "hyperion-v1", label: "Hyperion outdoor token", description: "Saturn synchronization discovery and Hyperion releases; Neptune migration compatible." },
 ]);
 
 export function mountOutdoorTokens(app, { store, requireOperator }) {

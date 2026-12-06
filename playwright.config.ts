@@ -16,7 +16,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
   },
   webServer: {
-    command: "node server/index.js",
+    command: `"${process.execPath}" server/index.js`,
     url: "http://127.0.0.1:18183/api/health",
     reuseExistingServer: false,
     timeout: 30_000,
