@@ -208,54 +208,27 @@ service token.
 - не является health/status dashboard;
 - не используется для автоматического исполнения.
 
-### 9.1 Основа
+### 9.1 Редактор
 
-В Kernel включается локальная vendored-копия проекта Open Node. Kernel не
-зависит от опубликованного пакета или соседней директории репозитория.
-
-Используется только визуальная часть Open Node:
-
-- Infinite Canvas;
-- pan/zoom;
-- minimap;
-- grid/background;
-- Node Library;
-- Inspector;
-- nodes, groups и containers;
-- connections;
-- annotations;
-- перемещение и изменение размеров;
-- undo/redo;
-- сериализация и autosave.
-
-Отключены:
-
-- execution runtime;
-- Run/Stop;
-- Timeline;
-- Machine API;
-- MCP;
-- workers/GPU;
-- исполняемые Node;
-- Open Node resource dashboard.
+Topology Map использует Scheme из Forge. Оператор редактирует фигуры, текст
+и связи, перемещает и масштабирует холст, отменяет и повторяет правки.
+Kernel загружает проверенную браузерную сборку редактора в изолированном
+фрейме.
 
 ### 9.2 Хранение
 
-Канонический формат карты — Open Node project:
+Kernel хранит карту в формате `forge-scheme` версии 1 и проверяет структуру
+и размер документа. Автосохранение создаёт ревизию. Восстановление ревизии
+Scheme добавляет новую активную ревизию со ссылкой `source_revision`.
+Первый запуск Scheme открывает пустую карту. Ревизии Excalidraw хранятся
+в исходном формате в архиве.
 
-```text
-topology.onode.json
-```
+### 9.3 Обновление редактора
 
-Сохранение карты создаёт новую ревизию. Kernel проверяет формат, schema version,
-ограничение размера и структуру проекта.
-
-История доступна оператору в UI. Restore старой карты не изменяет существующую
-ревизию, а публикует её содержимое как новую активную revision с
-`source_revision`.
-
-Оригинальный дизайн Open Node сохраняется внутри Canvas. Оболочка страницы и
-основная навигация Kernel следуют [центральной спецификации](https://github.com/psewdon1m-exocortex/general/blob/main/PART_00_SYSTEM_UNIFICATION_SPECIFICATION.md).
+Оператор проверяет, подготавливает и активирует точную версию в
+**Settings → Topology Map**. Там же он может вернуть предыдущую версию
+без сети. Сохранённые данные карты доступны после переключения редактора.
+Подробности опубликованы в [архитектуре обновлений](WEB_SERVICE_UPDATE_ARCHITECTURE.md#topology-map-transition-to-scheme).
 
 ## 10. Register
 
@@ -408,12 +381,11 @@ kernel/
 │  ├─ kernel.sqlite
 │  └─ defaults/
 │     ├─ overview.md
-│     ├─ constitution.md
-│     └─ topology.onode.json
+│     └─ constitution.md
 ├─ server/
 ├─ src/
 ├─ vendor/
-│  └─ open-node/
+│  └─ forge-scheme/
 ├─ tests/
 ├─ Dockerfile
 └─ compose.yaml
@@ -428,8 +400,7 @@ SQLite хранит:
 - audit events;
 - UI settings.
 
-Markdown и Open Node project могут храниться в SQLite как versioned content,
-но остаются импортируемыми и экспортируемыми в своих канонических форматах.
+Kernel сохраняет отдельные ревизии Markdown-документов и документов Scheme в SQLite.
 
 ## 13. API
 
@@ -543,9 +514,9 @@ Kernel готов, если:
 6. Загрузка документов создаёт immutable revisions.
 7. Restore документов, Register и Topology создаёт новую ревизию и не меняет
    историю.
-8. Topology Map использует vendored Open Node visual editor.
+8. Topology Map использует браузерную сборку Scheme из Forge.
 9. В Topology отсутствуют Run, Timeline, MCP и execution.
-10. Topology сохраняется как валидный Open Node project.
+10. Topology сохраняется как валидный документ `forge-scheme`.
 11. Register редактируется через key-value UI.
 12. Каждая мутация Register создаёт атомарный revision и checksum.
 13. Read API возвращает revision metadata.

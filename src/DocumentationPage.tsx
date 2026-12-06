@@ -124,17 +124,15 @@ docker compose ps`}</pre>
     id: "docs-topology",
     group: "Operate",
     title: "Topology Map",
-    summary: "The Excalidraw architecture workspace, its persistence, and its non-operational boundary.",
-    search: "topology map excalidraw conceptual visual canvas shapes arrows text import export save",
+    summary: "The Scheme architecture editor, its saved revisions, and manual editor updates.",
+    search: "topology map forge scheme conceptual canvas shapes connections text save update rollback",
     content: (
       <>
-        <p>Topology Map is a full-window Excalidraw surface for the human-readable system architecture. It does not discover infrastructure, represent live state, or execute graph elements.</p>
+        <p>Topology Map uses the Scheme editor from Forge to draw system architecture.</p>
         <ul>
-          <li>Use shapes, arrows, lines, freehand drawing, text, frames, and embedded images on the infinite Canvas.</li>
-          <li>Use Excalidraw selection, grouping, binding, layers, undo/redo, pan, zoom, and the reusable shape Library.</li>
-          <li>Open or save portable <code>.excalidraw</code> files and export the drawing as PNG or SVG from the native menu.</li>
-          <li>KERNEL autosaves changed scene data and embedded image bytes as immutable server revisions.</li>
-          <li>Use <strong>Grid On</strong> or <strong>Grid Off</strong> to toggle the native Canvas grid. The setting is stored with the topology revision.</li>
+          <li>Add and label shapes, connect them with straight or orthogonal lines, and use undo, redo, pan and zoom.</li>
+          <li>KERNEL autosaves the Scheme document as immutable server revisions.</li>
+          <li>Check, preview and activate a new editor version in Settings → Topology Map. Roll back from the same section to the previous verified version.</li>
           <li>Use <strong>Focus On</strong> to save Sidebar auto-hide and remove the surrounding KERNEL navigation and page header from the Canvas viewport. <strong>Focus Off</strong> restores both.</li>
           <li>Use <strong>Save</strong> for an immediate server save and <strong>Versions</strong> to restore an earlier revision as a new active one.</li>
         </ul>

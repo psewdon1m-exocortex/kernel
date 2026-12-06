@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { drawSchemeShape } from "./scheme-canvas";
 
 async function navigate(page: import("@playwright/test").Page, name: string) {
   if (await page.getByRole("button", { name: "Open navigation" }).isVisible()) {
@@ -323,141 +324,44 @@ test("Register can add, remove and restore an immutable revision", async ({ page
   await expect(card).toHaveCount(1);
 });
 
-test("Topology embeds Excalidraw across the requested viewport and persists drawings", async ({ page }) => {
+test("Topology embeds Forge Scheme and preserves drawn shapes after reopening", async ({ page }) => {
   await page.setViewportSize({ width: 1919, height: 1034 });
   await navigate(page, "Topology Map");
   const topology = page.getByLabel("Topology Map editor");
-  const editor = topology.locator(".excalidraw");
-  const canvas = editor.locator("canvas.excalidraw__canvas.interactive");
-  await expect(editor).toBeVisible();
-  await expect(canvas).toBeVisible();
-  expect(await editor.evaluate((element) => (
-    getComputedStyle(element).getPropertyValue("--color-primary").trim()
-  ))).toBe("#00a8ff");
-  await expect(editor.getByRole("radio", { name: /Rectangle/ })).toBeVisible();
-  await expect(editor.getByRole("radio", { name: /Arrow/ })).toBeVisible();
-  await expect(editor.getByRole("radio", { name: /Draw/ })).toBeVisible();
-  await expect(editor.getByRole("radio", { name: /Text/ })).toBeVisible();
-  const gridToggle = page.getByRole("button", { name: "Hide canvas grid" });
-  await expect(gridToggle).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Hide surrounding interface" })).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Versions", exact: true })).toBeVisible();
-
-  const geometry = await topology.boundingBox();
-  expect(geometry?.x).toBeCloseTo(257, 0);
-  expect(geometry?.y).toBeCloseTo(129, 0);
-  expect(geometry?.width).toBeCloseTo(1654, 0);
-  expect(geometry?.height).toBeCloseTo(898, 0);
+  const editor = page.frameLocator("iframe[title='Topology Map Scheme']");
+  await expect(editor.getByRole("region", { name: "Scheme editor" })).toBeVisible();
+  const before = await page.evaluate(async () => (await (await fetch("/api/topology")).json()).project.document.elements.length);
 
   await page.getByRole("button", { name: "Hide surrounding interface" }).click();
-  await expect(page.getByRole("button", { name: "Show surrounding interface" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".kernel-shell")).toHaveClass(/topology-focus/);
-  await expect(page.locator(".page-title")).toBeHidden();
   await expect.poll(async () => (await topology.boundingBox())?.x).toBeCloseTo(7, 0);
-  const focusedGeometry = await topology.boundingBox();
-  expect(focusedGeometry?.x).toBeCloseTo(7, 0);
-  expect(focusedGeometry?.y).toBeCloseTo(6, 0);
-  expect(focusedGeometry?.width).toBeCloseTo(1904, 0);
-  expect(focusedGeometry?.height).toBeCloseTo(1021, 0);
-  await expect.poll(async () => page.evaluate(async () => {
-    const response = await fetch("/api/settings");
-    return (await response.json()).sidebar_auto_hide as boolean;
-  })).toBe(true);
-
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Show surrounding interface" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".page-title")).toBeHidden();
   await page.getByRole("button", { name: "Show surrounding interface" }).click();
-  await expect(page.getByRole("button", { name: "Hide surrounding interface" })).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".kernel-shell")).not.toHaveClass(/topology-focus/);
-  await expect(page.locator(".page-title")).toBeVisible();
-  await expect.poll(async () => (await topology.boundingBox())?.x).toBeCloseTo(257, 0);
+
+  await drawSchemeShape(page, editor, "rectangle");
+  await drawSchemeShape(page, editor, "circle", 210, 140);
   await expect.poll(async () => page.evaluate(async () => {
-    const response = await fetch("/api/settings");
-    return (await response.json()).sidebar_auto_hide as boolean;
-  })).toBe(false);
-
-  await gridToggle.click();
-  await expect(page.getByRole("button", { name: "Show canvas grid" })).toHaveAttribute("aria-pressed", "false");
-
-  const before = await page.evaluate(async () => {
-    const response = await fetch("/api/topology");
-    return (await response.json()).project.elements.length as number;
-  });
-  const canvasBox = await canvas.boundingBox();
-  if (!canvasBox) throw new Error("Excalidraw canvas geometry is unavailable");
-  await page.keyboard.press("r");
-  await page.mouse.move(canvasBox.x + 360, canvasBox.y + 260);
-  await page.mouse.down();
-  await page.mouse.move(canvasBox.x + 560, canvasBox.y + 400, { steps: 8 });
-  await page.mouse.up();
-  await expect(page.locator(".topology-host-status")).toHaveText("Saved", { timeout: 10_000 });
-  const saved = await page.evaluate(async () => {
-    const response = await fetch("/api/topology");
-    return (await response.json()).project;
-  });
-  expect(saved.type).toBe("excalidraw");
-  expect(saved.appState.gridModeEnabled).toBe(false);
-  expect(saved.elements.length).toBe(before + 1);
-  expect(saved.elements.at(-1).type).toBe("rectangle");
-
-  const firstShape = saved.elements.at(-1);
-  await page.keyboard.press("r");
-  await page.mouse.move(canvasBox.x + 700, canvasBox.y + 260);
-  await page.mouse.down();
-  await page.mouse.move(canvasBox.x + 900, canvasBox.y + 400, { steps: 8 });
-  await page.mouse.up();
-  await page.keyboard.press("a");
-  await page.mouse.move(canvasBox.x + 550, canvasBox.y + 330);
-  await page.mouse.down();
-  await page.mouse.move(canvasBox.x + 710, canvasBox.y + 330, { steps: 12 });
-  await page.mouse.up();
-  await expect(page.locator(".topology-host-status")).toHaveText("Saved", { timeout: 10_000 });
-  const boundScene = await page.evaluate(async () => {
-    const response = await fetch("/api/topology");
-    return (await response.json()).project;
-  });
-  const secondShape = boundScene.elements.at(-2);
-  const arrow = boundScene.elements.at(-1);
-  expect(secondShape.type).toBe("rectangle");
-  expect(arrow.type).toBe("arrow");
-  expect(arrow.startBinding?.elementId).toBe(firstShape.id);
-  expect(arrow.endBinding?.elementId).toBe(secondShape.id);
-
-  await page.keyboard.press("v");
-  await page.mouse.dblclick(canvasBox.x + 460, canvasBox.y + 330);
-  await page.keyboard.type("Bound label");
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".topology-host-status")).toHaveText("Saved", { timeout: 10_000 });
-  const textScene = await page.evaluate(async () => {
-    const response = await fetch("/api/topology");
-    return (await response.json()).project;
-  });
-  const boundText = textScene.elements.find((element: { text?: string }) => element.text === "Bound label");
-  expect(boundText?.containerId).toBe(firstShape.id);
-
-  await editor.getByRole("button", { name: "Zoom in" }).click();
-  await editor.getByRole("button", { name: "Zoom in" }).click();
-  const storedViewport = await page.evaluate(() => {
-    const value = window.localStorage.getItem("kernel.topology.viewport.v1");
-    return value ? JSON.parse(value) : null;
-  });
-  expect(storedViewport?.zoom?.value).toBeGreaterThan(1);
-  await expect(editor.getByRole("button", { name: "Reset zoom" })).not.toHaveText("100%");
+    const { project } = await (await fetch("/api/topology")).json();
+    return [project.format, project.document.elements.length, project.document.elements.slice(-2).map((element: { kind: string }) => element.kind)];
+  })).toEqual(["forge-scheme", before + 2, ["rectangle", "ellipse"]]);
+  await expect(page.locator(".topology-host-status")).toHaveText("Saved");
 
   await page.reload();
-  const restoredEditor = page.getByLabel("Topology Map editor").locator(".excalidraw");
-  await expect(restoredEditor).toBeVisible();
-  await expect(restoredEditor.getByRole("button", { name: "Reset zoom" })).not.toHaveText("100%");
-  await expect(page.getByRole("button", { name: "Show canvas grid" })).toHaveAttribute("aria-pressed", "false");
-  const restoredCount = await page.evaluate(async () => {
-    const response = await fetch("/api/topology");
-    return (await response.json()).project.elements.length as number;
-  });
-  expect(restoredCount).toBe(textScene.elements.length);
+  await expect(editor.locator(".react-flow__node")).toHaveCount(before + 2);
   await page.getByRole("button", { name: "Versions", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Topology versions" })).toContainText("ACTIVE");
+});
+
+test("Scheme settings display the local version without checking for releases", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", request => { if (request.url().includes("/api/topology/editor/")) calls.push(request.url()); });
+  await navigate(page, "Settings");
+  const section = page.locator("[data-settings-section='topology-editor']");
+  await section.getByRole("button", { name: "Topology Map" }).click();
+  await expect(section.getByText("Active Scheme version").locator("strong")).toHaveText(/^\d+\.\d+\.\d+$/);
+  await expect(section.getByRole("button", { name: "Check for Scheme updates" })).toBeVisible();
+  await expect(section.getByRole("button", { name: "Roll back Scheme" })).toBeDisabled();
+  expect(calls).toEqual([]);
 });
 
 test("fixed sidebar stays visible and scrollbars stay hidden", async ({ page }) => {

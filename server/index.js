@@ -40,6 +40,7 @@ const config = {
   auditRetentionDays: Number(process.env.KERNEL_AUDIT_RETENTION_DAYS ?? 30),
   auditMaxBytes: Number(process.env.KERNEL_AUDIT_MAX_BYTES ?? 64 * 1024 * 1024),
   updateCheckTimeoutMs: Number(process.env.KERNEL_UPDATE_CHECK_TIMEOUT_MS ?? 5000),
+  schemeReleasePublicKeyHex: process.env.KERNEL_SCHEME_RELEASE_PUBLIC_KEY_HEX,
   serviceStatusIntervalMs: Number(process.env.KERNEL_SERVICE_STATUS_INTERVAL_MS ?? 30000),
   serviceStatusTimeoutMs: Number(process.env.KERNEL_SERVICE_STATUS_TIMEOUT_MS ?? 3000),
   updaterSocketPath: process.env.UPDATER_SOCKET_PATH ?? "/run/exocortex/updater.sock",

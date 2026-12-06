@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type DragEvent,
   type FormEvent,
@@ -40,7 +41,7 @@ const DEFAULT_SETTINGS: UiSettings = {
       "cpu", "ram", "disk", "uptime",
       "service-kernel", "service-saturn", "service-volt", "service-laboratory", "service-chronos",
     ],
-    settings_order: ["appearance", "security", "backup", "updates", "logs", "documents"],
+    settings_order: ["appearance", "security", "backup", "updates", "topology-editor", "logs", "documents"],
   },
   audit_limits: {
     max_entries: 10000,
@@ -67,6 +68,8 @@ export function App() {
   const [dragNav, setDragNav] = useState<PrimaryView>();
   const [insertNav, setInsertNav] = useState<{ id: PrimaryView; after: boolean }>();
   const [reorderAnnouncement, setReorderAnnouncement] = useState("");
+  const topologyFlush = useRef<(() => Promise<boolean>) | undefined>(undefined);
+  const registerTopologyFlush = useCallback((flush: (() => Promise<boolean>) | undefined) => { topologyFlush.current = flush; }, []);
 
   const notify = useCallback((message: string, kind: "success" | "error" | "info" = "success") => {
     const id = crypto.randomUUID();
@@ -103,7 +106,13 @@ export function App() {
   }, [notify]);
 
   useEffect(() => {
-    const onHash = () => setView(readView());
+    const onHash = async () => {
+      if (readView() !== "topology" && topologyFlush.current && !await topologyFlush.current()) {
+        window.history.replaceState(null, "", "#/topology");
+        return;
+      }
+      setView(readView());
+    };
     window.addEventListener("hashchange", onHash);
     if (!window.location.hash) window.history.replaceState(null, "", "#/dashboard");
     return () => window.removeEventListener("hashchange", onHash);
@@ -137,7 +146,8 @@ export function App() {
     }
   }, [notify]);
 
-  const navigate = (next: ViewName) => {
+  const navigate = async (next: ViewName) => {
+    if (next !== "topology" && topologyFlush.current && !await topologyFlush.current()) return;
     window.location.hash = `/${next}`;
     setView(next);
     setSidebarOpen(false);
@@ -166,6 +176,7 @@ export function App() {
 
   const logout = async () => {
     try {
+      if (topologyFlush.current && !await topologyFlush.current()) return;
       await api("/api/auth/logout", { method: "POST" });
       setSession(null);
     } catch (error) {
@@ -240,6 +251,7 @@ export function App() {
             <Suspense fallback={<div className="loading-panel">Loading visual map...</div>}>
               <TopologyPage
                 notify={notify}
+                registerFlush={registerTopologyFlush}
                 focusMode={topologyFocusMode}
                 onFocusModeChange={async (enabled) => {
                   await persistSettings(

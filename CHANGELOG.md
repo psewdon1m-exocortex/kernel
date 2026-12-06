@@ -4,6 +4,12 @@ This document specializes [Part 00 — system unification specification](https:/
 
 ## Unreleased
 
+## 0.4.0
+
+- Replace the Topology Map editor with the signed Scheme browser build from Forge.
+- Add manual Scheme discovery, preview, activation and offline rollback under Settings → Topology Map.
+- Start Scheme maps fresh and keep previous Excalidraw revisions in the archive.
+
 ## 0.3.13
 
 - Add the canonical Servitor source to the existing host machine policy.

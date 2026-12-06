@@ -38,7 +38,7 @@ export type DashboardMetric = "cpu" | "ram" | "disk" | "uptime";
 export type ServiceId = "kernel" | "saturn" | "volt" | "laboratory" | "chronos";
 export type ServiceDashboardCard = `service-${ServiceId}`;
 export type DashboardCardId = DashboardMetric | ServiceDashboardCard;
-export type SettingsSection = "appearance" | "security" | "backup" | "updates" | "logs" | "documents";
+export type SettingsSection = "appearance" | "security" | "backup" | "updates" | "topology-editor" | "logs" | "documents";
 
 export interface ServiceStatusCheck {
   state: "pass" | "fail" | "unknown";

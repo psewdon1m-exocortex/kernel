@@ -591,59 +591,36 @@ describe("Kernel API", () => {
     assert.ok(reads.some((event) => event.status === "not-modified"));
   });
 
-  test("Topology accepts a versioned Excalidraw document with embedded images", async () => {
+  test("Topology saves and restores Scheme revisions and rejects stale writes", async () => {
     await login();
     const current = await agent.get("/api/topology");
     assert.equal(current.status, 200);
-    const initialRevision = current.body.revision;
-    assert.equal(current.body.project.type, "excalidraw");
-    assert.equal(current.body.project.version, 2);
-    const project = current.body.project;
-    project.appState.name = "Updated topology";
-    project.elements.push({
-      id: "rectangle-test",
-      type: "rectangle",
-      x: 80,
-      y: 80,
-      width: 240,
-      height: 140,
+    const { project, revision, editor } = current.body;
+    assert.equal(project.format, "forge-scheme");
+    assert.equal(project.schemaVersion, 1);
+    project.document.elements.push({
+      id: randomUUID(), kind: "rectangle", position: { x: 80, y: 80 },
+      width: 240, height: 140, text: "Updated topology",
     });
-    project.files["image-test"] = {
-      id: "image-test",
-      mimeType: "image/png",
-      dataURL: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
-      created: Date.now(),
-    };
-
-    const saved = await agent.put("/api/topology").send({ project });
+    const update = { project, baseRevision: revision, editorDigest: editor.digest };
+    const saved = await agent.put("/api/topology").send(update);
     assert.equal(saved.status, 200);
-    assert.equal(saved.body.project.appState.name, "Updated topology");
-    assert.equal(saved.body.project.elements.at(-1).type, "rectangle");
-    assert.match(saved.body.project.files["image-test"].dataURL, /^data:image\/png;base64,/);
+    assert.deepEqual(saved.body.project, project);
+    assert.equal((await agent.put("/api/topology").send(update)).status, 409);
 
-    const remoteFile = structuredClone(saved.body.project);
-    remoteFile.files["image-test"].dataURL = "https://example.test/image.png";
-    const rejected = await agent.put("/api/topology").send({ project: remoteFile });
+    const duplicate = structuredClone(project);
+    duplicate.document.elements.push(duplicate.document.elements[0]);
+    const rejected = await agent.put("/api/topology").send({ ...update, baseRevision: saved.body.revision, project: duplicate });
     assert.equal(rejected.status, 400);
-    assert.match(rejected.body.error, /embedded Excalidraw image data/i);
+    assert.match(rejected.body.error, /duplicate/i);
 
-    const duplicateElement = structuredClone(saved.body.project);
-    duplicateElement.elements.push({ ...duplicateElement.elements[0] });
-    const duplicateRejected = await agent.put("/api/topology").send({ project: duplicateElement });
-    assert.equal(duplicateRejected.status, 400);
-    assert.match(duplicateRejected.body.error, /duplicate/i);
-
-    const restored = await agent
-      .post("/api/topology/restore")
-      .send({ revision: initialRevision });
+    const restored = await agent.post("/api/topology/restore")
+      .send({ revision, baseRevision: saved.body.revision, editorDigest: editor.digest });
     assert.equal(restored.status, 201);
-    assert.notEqual(restored.body.revision, initialRevision);
-    assert.equal(restored.body.source_revision, initialRevision);
-    assert.equal(restored.body.project.type, "excalidraw");
-    assert.deepEqual(restored.body.project.elements, []);
-
+    assert.notEqual(restored.body.revision, revision);
+    assert.equal(restored.body.source_revision, revision);
+    assert.deepEqual(restored.body.project.document.elements, []);
     const versions = await agent.get("/api/topology/versions");
-    assert.equal(versions.status, 200);
     assert.equal(versions.body.versions[0].reason, "restore");
   });
 

@@ -101,7 +101,7 @@ bounded Kernel session protect every operator data/API route.
 
 - Dashboard с CPU, RAM, Disk, uptime текущего Kernel API-процесса и кэшированными статусами доступности Kernel, Saturn, Volt, Laboratory и Chronos;
 - versioned `overview.md` и `constitution.md`;
-- визуальная Topology Map на встроенном Excalidraw с серверным автосохранением и историей версий;
+- визуальная Topology Map на редакторе Scheme из Forge с серверным автосохранением и историей версий;
 - Register с immutable revisions, checksum и restore-as-new;
 - Settings, backup и audit для единственного оператора;
 - read-only v1 API для внутренних сервисов.

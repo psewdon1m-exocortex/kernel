@@ -1,6 +1,7 @@
 import { ServiceLogsPanel } from "./ServiceLogsPanel";
 import { OutdoorTokensPanel } from "./OutdoorTokensPanel";
 import { openKernelUpdates } from "./update-flow.js";
+import { SchemeUpdateSettings } from "./SchemeUpdateSettings";
 import { openAgentInitialization, confirmAgentAction, type InitializationJob } from "./agent-initialize.js";
 import { BackupPolicyPanel } from "./service-agents";
 import {
@@ -1066,6 +1067,7 @@ export function SettingsPage({
     security: "Security",
     backup: "Backups",
     updates: "Updates",
+    "topology-editor": "Topology Map",
     logs: "Logs",
     documents: "Documents",
   };
@@ -1160,6 +1162,8 @@ export function SettingsPage({
         </div>
       </div>
     );
+
+    if (id === "topology-editor") return <SchemeUpdateSettings />;
 
     if (id === "logs") return (
       <div className="settings-content logs-content">

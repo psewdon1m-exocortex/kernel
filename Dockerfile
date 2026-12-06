@@ -21,6 +21,7 @@ WORKDIR /app
 COPY --from=build /app/package.json /app/package-lock.json* ./
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/vendor/open-node/packages vendor/open-node/packages
+COPY vendor/forge-scheme vendor/forge-scheme
 COPY --from=build /app/dist dist
 COPY server server
 COPY data/defaults defaults

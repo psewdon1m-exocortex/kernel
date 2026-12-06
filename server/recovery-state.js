@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { expandDottedValues, registerChecksum } from "./machine-contract.js";
 import { PRINCIPALS_SETTING, validatePrincipals } from "./machine-principals.js";
+import { validateScheme } from "./scheme-document.js";
 
 const TABLES = {
   document_revisions: ["id", "revision", "document_type", "content", "checksum", "actor", "reason", "source_revision", "created_at"],
@@ -41,8 +42,9 @@ export function importRecoveryState(store, state, actor, registerValidator) {
     || !state.tables.register_revisions.length || !state.tables.topology_revisions.length) throw invalid("Incomplete recovery history");
   for (const row of state.tables.document_revisions) if (hash(row.content) !== row.checksum) throw invalid("Document checksum mismatch");
   for (const row of state.tables.topology_revisions) {
-    JSON.parse(row.project_json);
+    const project = JSON.parse(row.project_json);
     if (hash(row.project_json) !== row.checksum) throw invalid("Topology checksum mismatch");
+    if (project?.format === "forge-scheme") validateScheme(project);
   }
   for (const row of state.tables.register_entries) if (row.value !== "") registerValidator?.(row);
   for (const row of state.tables.register_revisions) {
@@ -72,6 +74,7 @@ export function importRecoveryState(store, state, actor, registerValidator) {
     }
     for (const key of SETTINGS) store.db.prepare("DELETE FROM settings WHERE key=?").run(key);
     for (const row of state.settings) store.setSetting(row.key, row.value);
+    store.ensureSchemeTopology();
     store.setSetting("auth_generation", store.getAuthGeneration() + 1);
     if (store.db.prepare("PRAGMA foreign_key_check").all().length) throw invalid("Recovery violated database integrity");
     store.audit(actor, "backup.restore", "kernel", "success", { profile: state.schema });

@@ -52,6 +52,11 @@ jobs:
         with:
           name: kernel-policy-${{ github.sha }}
 
+      - name: Verify the signed Forge Scheme pin
+        env:
+          KERNEL_SCHEME_RELEASE_PUBLIC_KEY_HEX: ${{ vars.KERNEL_SCHEME_RELEASE_PUBLIC_KEY_HEX }}
+        run: node scripts/pin-scheme.mjs --verify
+
       - name: Download and verify pinned Updater
         env:
           GH_TOKEN: ${{ secrets.RELEASE_READ_TOKEN || secrets.GITHUB_TOKEN }}

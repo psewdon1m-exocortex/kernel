@@ -50,8 +50,8 @@ button, .button-link {
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
 }
 
-.kernel-ui :where(button, .button-link):not(.drag-mark, .nav-item, .sidebar-operator *, .excalidraw *):hover:not(:disabled),
-.kernel-ui :where(button, .button-link):not(.drag-mark, .nav-item, .sidebar-operator *, .excalidraw *):focus-visible {
+.kernel-ui :where(button, .button-link):not(.drag-mark, .nav-item, .sidebar-operator *):hover:not(:disabled),
+.kernel-ui :where(button, .button-link):not(.drag-mark, .nav-item, .sidebar-operator *):focus-visible {
   z-index: 2;
   border-color: var(--accent);
   color: var(--accent);
@@ -295,28 +295,17 @@ strong, b, .metric-main, .section-title { font-weight: 700; }
 .kernel-shell.topology-focus .sidebar-activation, .kernel-shell.topology-focus .mobile-menu, .topology-focus .view-topology .page-title { display: none; }
 .kernel-shell.topology-focus .main-content { margin-left: 0; }
 .topology-focus .view-topology .page-surface { height: 100vh; height: 100dvh; }
-.topology-page { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line-outer); background: #111318; }
-.topology-canvas { width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; }
-.topology-canvas > .excalidraw { width: 100%; height: 100%; }
-.topology-canvas > .excalidraw.theme--dark {
-  --color-primary: var(--accent);
-  --color-primary-darker: color-mix(in srgb, var(--accent) 86%, #000);
-  --color-primary-darkest: color-mix(in srgb, var(--accent) 72%, #000);
-  --color-primary-hover: color-mix(in srgb, var(--accent) 88%, #fff);
-  --color-brand-hover: color-mix(in srgb, var(--accent) 88%, #fff);
-  --color-brand-active: color-mix(in srgb, var(--accent) 76%, #fff);
-  --color-surface-primary-container: color-mix(in srgb, var(--accent) 36%, #232329);
-  --color-on-primary-container: #fff;
-}
-.topology-loading { width: 100%; height: 100%; display: grid; place-items: center; color: var(--text-secondary); background: #111318; }
-.topology-host-controls { display: flex; align-items: center; gap: 8px; font-family: Consolas, "Cascadia Mono", monospace; }
-.topology-host-status { min-width: 74px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgb(255 255 255 / 35%); border-radius: 8px; padding: 0 10px; color: var(--text-secondary); background: #000; font-size: 11px; white-space: nowrap; }
-.topology-host-status.is-saved { color: var(--success); }
-.topology-host-status.is-modified, .topology-host-status.is-migrating-map { color: var(--accent); }
-.topology-host-status.is-save-failed, .topology-host-status.is-map-unavailable { color: var(--danger); }
-.topology-canvas .topology-host-controls button { width: auto; min-width: 72px; height: 36px; min-height: 36px; border: 1px solid rgb(255 255 255 / 35%); border-radius: 8px; padding: 0 12px; color: #fff; background: #000; font-family: Consolas, "Cascadia Mono", monospace; font-size: 11px; box-shadow: none; }
-.topology-canvas .topology-host-controls button:hover, .topology-canvas .topology-host-controls button:focus-visible { border-color: var(--accent); color: var(--accent); background: #111; transform: none; }
-.topology-canvas .topology-host-controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.topology-page { display: grid; grid-template-rows: auto minmax(0, 1fr); position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line-outer); background: #111318; }
+.topology-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.topology-map-toolbar { padding: 6px 8px; border-bottom: 1px solid var(--line-outer); }
+.topology-map-toolbar button { min-height: 32px; padding: 0 12px; color: var(--text-primary); background: #111318; border: 1px solid var(--line-outer); border-radius: 4px; }
+.topology-map-toolbar button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.topology-host-status { color: var(--text-secondary); font: 12px Consolas, "Cascadia Mono", monospace; }
+.scheme-editor-frame { width: 100%; height: 100%; min-height: 0; border: 0; background: #111318; }
+.scheme-settings { display: grid; gap: 10px; }
+.scheme-settings p { margin: 0; }
+.scheme-preview { display: grid; grid-template-rows: auto 360px auto; gap: 8px; }
+.scheme-preview .section-action { justify-self: start; }
 
 /* Documentation */
 .view-documentation { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }

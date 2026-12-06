@@ -1,3 +1,5 @@
+import { createSchemeEditor } from "./scheme-editor.js";
+import { validateScheme } from "./scheme-document.js";
 import { mountUpdateFlow } from "./update-flow.js";
 import { createBackupPolicy } from "./backup-policy.js";
 import fs from "node:fs";
@@ -56,7 +58,7 @@ const PRESENTATION_ORDERS = {
     "cpu", "ram", "disk", "uptime",
     "service-kernel", "service-saturn", "service-volt", "service-laboratory", "service-chronos",
   ],
-  settings_order: ["appearance", "security", "backup", "updates", "logs", "documents"],
+  settings_order: ["appearance", "security", "backup", "updates", "topology-editor", "logs", "documents"],
 };
 const ROBOTS_POLICY = fs.readFileSync(path.join(ROOT, "server", "robots.txt"), "utf8");
 const PROXY_IDENTITY_HEADERS = [
@@ -186,65 +188,6 @@ function validateUiSettings(body, current) {
     sidebar_auto_hide: body?.sidebar_auto_hide ?? current.sidebar_auto_hide,
     revision_request_logging: body?.revision_request_logging ?? current.revision_request_logging,
     presentation,
-  };
-}
-
-function validateTopology(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw Object.assign(new Error("Topology must be an Excalidraw document object"), { status: 400 });
-  }
-  const serialized = JSON.stringify(value);
-  if (Buffer.byteLength(serialized, "utf8") > MAX_TOPOLOGY_BYTES) {
-    throw Object.assign(new Error("Topology document exceeds the 32 MB limit"), { status: 413 });
-  }
-  if (value.type !== "excalidraw" || Number(value.version) !== 2) {
-    throw Object.assign(new Error("Unsupported Excalidraw document format"), { status: 400 });
-  }
-  if (!Array.isArray(value.elements)) {
-    throw Object.assign(new Error("Topology field elements must be an array"), { status: 400 });
-  }
-  if (!value.appState || typeof value.appState !== "object" || Array.isArray(value.appState)) {
-    throw Object.assign(new Error("Topology field appState must be an object"), { status: 400 });
-  }
-  const files = value.files ?? {};
-  if (!files || typeof files !== "object" || Array.isArray(files)) {
-    throw Object.assign(new Error("Topology field files must be an object"), { status: 400 });
-  }
-  const elementIds = new Set();
-  for (const element of value.elements) {
-    if (
-      !element
-      || typeof element !== "object"
-      || typeof element.id !== "string"
-      || !element.id
-      || typeof element.type !== "string"
-      || !element.type
-    ) {
-      throw Object.assign(new Error("Topology contains an invalid Excalidraw element"), { status: 400 });
-    }
-    if (elementIds.has(element.id)) {
-      throw Object.assign(new Error("Topology contains duplicate Excalidraw element IDs"), { status: 400 });
-    }
-    elementIds.add(element.id);
-  }
-  for (const [fileId, file] of Object.entries(files)) {
-    if (
-      !file
-      || typeof file !== "object"
-      || file.id !== fileId
-      || typeof file.dataURL !== "string"
-      || !/^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,/i.test(file.dataURL)
-    ) {
-      throw Object.assign(new Error("Topology files must be embedded Excalidraw image data"), { status: 400 });
-    }
-  }
-  return {
-    type: "excalidraw",
-    version: 2,
-    source: typeof value.source === "string" ? value.source.slice(0, 2048) : "https://excalidraw.com",
-    elements: structuredClone(value.elements),
-    appState: structuredClone(value.appState),
-    files: structuredClone(files),
   };
 }
 
@@ -426,6 +369,8 @@ export function createKernelApp(options) {
     auditMaxBytes = 64 * 1024 * 1024,
     updateCheckTimeoutMs = 5000,
     releaseFetch = globalThis.fetch,
+    schemeReleasePublicKeyHex,
+    schemeReleaseFetch,
     serviceStatusFetch = globalThis.fetch,
     serviceStatusIntervalMs = 30_000,
     serviceStatusTimeoutMs = 3_000,
@@ -455,6 +400,7 @@ export function createKernelApp(options) {
     auditRetentionDays,
     auditMaxBytes,
   });
+  const schemeEditor = createSchemeEditor({ store, dataDir, publicKeyHex: schemeReleasePublicKeyHex, fetcher: schemeReleaseFetch });
 	if (updaterMachineToken || updaterHostID) {
 		if (!updaterMachineToken || !/^[a-z][a-z0-9_-]{0,63}$/.test(updaterHostID) || updaterMachineToken === apiToken) throw new Error("Invalid Updater machine bootstrap identity");
 		const token_sha256 = createHash("sha256").update(updaterMachineToken).digest("hex");
@@ -1265,13 +1211,17 @@ export function createKernelApp(options) {
   });
 
   app.get("/api/topology", requireOperator, (_req, res) => {
-    res.json(store.getTopology());
+    res.json({ ...store.getTopology(), editor: schemeEditor.status().active });
   });
 
   app.put("/api/topology", requireOperator, (req, res, next) => {
     try {
-      const project = validateTopology(req.body?.project ?? req.body);
-      res.json(store.saveTopology(project, safeActor(req)));
+      const project = validateScheme(req.body?.project);
+      const current = store.getTopology();
+      if (current.revision !== req.body.baseRevision || schemeEditor.status().active.digest !== req.body.editorDigest) {
+        return res.status(409).json({ error: "The map or editor version changed. Reopen Topology Map before editing." });
+      }
+      res.json(store.transaction(() => store.saveTopology(project, safeActor(req))));
     } catch (error) {
       next(error);
     }
@@ -1284,6 +1234,9 @@ export function createKernelApp(options) {
   app.post("/api/topology/restore", requireOperator, (req, res, next) => {
     try {
       const revision = typeof req.body?.revision === "string" ? req.body.revision : "";
+      if (store.getTopology().revision !== req.body?.baseRevision || schemeEditor.status().active.digest !== req.body?.editorDigest) {
+        return res.status(409).json({ error: "The map or editor version changed. Reopen Topology Map before restoring." });
+      }
       const restored = store.restoreTopology(revision, safeActor(req));
       if (!restored) return res.status(404).json({ error: "Topology revision not found" });
       res.status(201).json(restored);
@@ -1291,6 +1244,33 @@ export function createKernelApp(options) {
       next(error);
     }
   });
+
+  app.get("/api/topology/editor", requireOperator, (_req, res) => {
+    res.set("Cache-Control", "no-store").json(schemeEditor.status());
+  });
+
+  app.get("/api/topology/editor/frame/:digest", requireOperator, (req, res) => {
+    const frame = schemeEditor.frame(req.params.digest);
+    res.set({
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": frame.policy,
+      "X-Frame-Options": "SAMEORIGIN",
+    }).type("html").send(frame.html);
+  });
+
+  app.post("/api/topology/editor/check", requireOperator, async (req, res) => {
+    res.json(await schemeEditor.check(safeActor(req)));
+  });
+
+  app.post("/api/topology/editor/stage", requireOperator, async (req, res) => {
+    res.json(await schemeEditor.stage(req.body?.tag, req.body?.digest, safeActor(req)));
+  });
+
+  for (const action of ["activate", "rollback"]) {
+    app.post("/api/topology/editor/" + action, requireOperator, (req, res) => {
+      res.json(schemeEditor.select(action, req.body ?? {}, safeActor(req)));
+    });
+  }
 
   app.get("/api/settings", requireOperator, (_req, res) => {
     res.json(store.getUiSettings());

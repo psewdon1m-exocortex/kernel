@@ -1,3 +1,4 @@
+import { emptyScheme, validateScheme } from "./scheme-document.js";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
@@ -195,7 +196,7 @@ export class KernelStore {
       "service-kernel", "service-saturn", "service-volt", "service-laboratory", "service-chronos",
     ]));
     putSetting.run("settings_order", JSON.stringify([
-      "appearance", "security", "backup", "updates", "logs", "documents",
+      "appearance", "security", "backup", "updates", "topology-editor", "logs", "documents",
     ]));
 
     for (const type of ["overview", "constitution"]) {
@@ -211,16 +212,7 @@ export class KernelStore {
       }
     }
 
-    const topology = this.db.prepare(
-      "SELECT 1 AS present FROM topology_revisions LIMIT 1",
-    ).get();
-    if (!topology) {
-      const project = JSON.parse(fs.readFileSync(
-        path.join(this.defaultsDir, "topology.excalidraw.json"),
-        "utf8",
-      ));
-      this.saveTopology(project, "system", "initial");
-    }
+    this.ensureSchemeTopology();
 
     const registerRevision = this.db.prepare(
       "SELECT 1 AS present FROM register_revisions LIMIT 1",
@@ -465,8 +457,8 @@ export class KernelStore {
           "service-kernel", "service-saturn", "service-volt", "service-laboratory", "service-chronos",
         ], true),
         settings_order: readOrder("settings_order", [
-          "appearance", "security", "backup", "updates", "logs", "documents",
-        ]),
+          "appearance", "security", "backup", "updates", "topology-editor", "logs", "documents",
+        ], true),
       },
       audit_limits: {
         max_entries: this.auditMaxEntries,
@@ -846,8 +838,12 @@ export class KernelStore {
 
   getTopology() {
     return topologyRow(this.db.prepare(`
-      SELECT * FROM topology_revisions ORDER BY id DESC LIMIT 1
+      SELECT * FROM topology_revisions WHERE json_extract(project_json, '$.format') = 'forge-scheme' ORDER BY id DESC LIMIT 1
     `).get());
+  }
+
+  ensureSchemeTopology() {
+    return this.getTopology() ?? this.saveTopology(emptyScheme(), "system", "initial");
   }
 
   saveTopology(project, actor, reason = "save") {
@@ -868,9 +864,9 @@ export class KernelStore {
       revision,
       checksum,
       format: project.type ?? project.format ?? "unknown",
-      elements: project.elements?.length ?? project.nodes?.length ?? 0,
+      elements: project.document?.elements?.length ?? project.elements?.length ?? project.nodes?.length ?? 0,
       connections: project.elements?.filter((element) => element.type === "arrow" || element.type === "line").length
-        ?? project.connections?.length
+        ?? project.document?.lines?.length ?? project.connections?.length
         ?? 0,
     });
     return this.getTopology();
@@ -879,16 +875,16 @@ export class KernelStore {
   listTopologyVersions(limit = 100) {
     return this.db.prepare(`
       SELECT revision, checksum, actor, reason, source_revision, created_at
-      FROM topology_revisions ORDER BY id DESC LIMIT ?
+      FROM topology_revisions WHERE json_extract(project_json, '$.format') = 'forge-scheme' ORDER BY id DESC LIMIT ?
     `).all(limit);
   }
 
   restoreTopology(revision, actor) {
     const source = this.db.prepare(`
-      SELECT * FROM topology_revisions WHERE revision = ?
+      SELECT * FROM topology_revisions WHERE revision = ? AND json_extract(project_json, '$.format') = 'forge-scheme'
     `).get(revision);
     if (!source) return null;
-    const project = JSON.parse(source.project_json);
+    const project = validateScheme(JSON.parse(source.project_json));
     const projectJson = JSON.stringify(project);
     const checksum = hashContent(projectJson);
     const restoredRevision = revisionId("topology");
@@ -912,10 +908,8 @@ export class KernelStore {
         checksum,
         source_revision: revision,
         format: project.type ?? project.format ?? "unknown",
-        elements: project.elements?.length ?? project.nodes?.length ?? 0,
-        connections: project.elements?.filter((element) => element.type === "arrow" || element.type === "line").length
-          ?? project.connections?.length
-          ?? 0,
+        elements: project.document.elements.length,
+        connections: project.document.lines.length,
       });
       return this.getTopology();
     });
@@ -1177,7 +1171,11 @@ export class KernelStore {
         "backup-restore",
         backup.register?.current?.revision ?? null,
       );
-      this.saveTopology(topology, actor, "backup-restore");
+      if (topology.format === "forge-scheme") this.saveTopology(validateScheme(topology), actor, "backup-restore");
+      else {
+        this.saveTopology(topology, actor, "backup-archive");
+        this.saveTopology(emptyScheme(), actor, "backup-restore");
+      }
 
       const settings = backup.settings;
       if (settings?.colors) {
