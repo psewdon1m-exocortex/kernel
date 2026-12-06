@@ -462,11 +462,13 @@ export function createKernelApp(options) {
 		const marker = "updater_machine_bootstrap_" + updaterHostID;
 		const windowGrantMarker = "updater_machine_window_grant_v1_" + updaterHostID;
 		const saturnGrantMarker = "updater_machine_saturn_grant_v1_" + updaterHostID;
+		const servitorGrantMarker = "servitor_machine_release_grant_v1_" + updaterHostID;
 		const legacyKeys = ["repositories.updater.url", "repositories.neptune.url", "repositories.gryphon.url", "repositories.wyvern.url"];
 		const releaseKeys = [...legacyKeys, "repositories.window.url"];
 		const saturnKeys = ["services.saturn.sni", "services.saturn.port"];
+		const servitorReleaseKey = "repositories.servitor.url";
 		const principal = { id, token_sha256, enabled: true,
-			allowed_keys: [...releaseKeys, ...saturnKeys],
+			allowed_keys: [...releaseKeys, ...saturnKeys, servitorReleaseKey],
 			wyvern_enroll: { instance_id: updaterHostID, host_id: updaterHostID } };
 		const current = loadPrincipals(store);
 		const existing = current.find(item => item.id === id);
@@ -487,7 +489,15 @@ export function createKernelApp(options) {
 			releaseKeys.every(key => currentKeys.includes(key)) &&
 			existing.wyvern_enroll?.instance_id === updaterHostID &&
 			existing.wyvern_enroll?.host_id === updaterHostID;
-		const addedKeys = [...(migrateWindowGrant ? ["repositories.window.url"] : []), ...(migrateSaturnGrant ? saturnKeys : [])];
+		const afterSaturnKeys = migrateSaturnGrant ? [...currentKeys, ...saturnKeys] : currentKeys;
+		const migrateServitorGrant = existing && provisioned === token_sha256 &&
+			!store.getSetting(servitorGrantMarker) && existing.enabled &&
+			afterSaturnKeys.length === releaseKeys.length + saturnKeys.length &&
+			[...releaseKeys, ...saturnKeys].every(key => afterSaturnKeys.includes(key)) &&
+			existing.wyvern_enroll?.instance_id === updaterHostID &&
+			existing.wyvern_enroll?.host_id === updaterHostID;
+		const addedKeys = [...(migrateWindowGrant ? ["repositories.window.url"] : []), ...(migrateSaturnGrant ? saturnKeys : []),
+			...(migrateServitorGrant ? [servitorReleaseKey] : [])];
 		store.transaction(() => {
 			if (!existing && !provisioned) store.setSetting(PRINCIPALS_SETTING, JSON.stringify(validatePrincipals([...current, principal])));
 			if (addedKeys.length) store.setSetting(PRINCIPALS_SETTING, JSON.stringify(validatePrincipals(current.map(item =>
@@ -495,6 +505,7 @@ export function createKernelApp(options) {
 			if (!provisioned) store.setSetting(marker, token_sha256);
 			if (!store.getSetting(windowGrantMarker)) store.setSetting(windowGrantMarker, token_sha256);
 			if (!store.getSetting(saturnGrantMarker)) store.setSetting(saturnGrantMarker, token_sha256);
+			if (!store.getSetting(servitorGrantMarker)) store.setSetting(servitorGrantMarker, token_sha256);
 		});
 	}
   const storedVoltConnection = store.getVoltConnectionSettings();

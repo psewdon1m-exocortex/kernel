@@ -56,6 +56,7 @@ for (const count of [4, 5]) {
     const original = JSON.parse(app.locals.kernel.store.getSetting(PRINCIPALS_SETTING))[0];
     app.locals.kernel.store.setSetting(PRINCIPALS_SETTING, JSON.stringify([{ ...original, allowed_keys: releaseKeys.slice(0, count) }]));
     app.locals.kernel.store.setSetting("updater_machine_saturn_grant_v1_" + host, "");
+    app.locals.kernel.store.setSetting("servitor_machine_release_grant_v1_" + host, "");
     if (count === 4) app.locals.kernel.store.setSetting("updater_machine_window_grant_v1_" + host, "");
     app.locals.kernel.store.upsertRegisterEntries([
       { key: saturnKeys[0], value: sniRef, description: "Saturn hostname" },

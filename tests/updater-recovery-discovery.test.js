@@ -12,9 +12,11 @@ import { PRINCIPALS_SETTING } from "../server/machine-principals.js";
 const host = "host-1234567890abcdef12345678";
 const releaseKeys = ["repositories.updater.url", "repositories.neptune.url", "repositories.gryphon.url", "repositories.wyvern.url", "repositories.window.url"];
 const saturnKeys = ["services.saturn.sni", "services.saturn.port"];
+const servitorReleaseKey = "repositories.servitor.url";
 const hash = token => createHash("sha256").update(token).digest("hex");
 const windowMarker = "updater_machine_window_grant_v1_" + host;
 const saturnMarker = "updater_machine_saturn_grant_v1_" + host;
+const servitorMarker = "servitor_machine_release_grant_v1_" + host;
 const sniRef = "volt://11111111-1111-4111-8111-111111111111/1";
 const portRef = "volt://22222222-2222-4222-8222-222222222222/1";
 const secretRef = "volt://33333333-3333-4333-8333-333333333333/1";
@@ -53,7 +55,7 @@ function fixture(t) {
 
 test("bootstrap Updater resolves exactly Saturn discovery and retains denial of other keys", async t => {
   const f = fixture(t);
-  assert.deepEqual(f.principal().allowed_keys, [...releaseKeys, ...saturnKeys]);
+  assert.deepEqual(f.principal().allowed_keys, [...releaseKeys, ...saturnKeys, servitorReleaseKey]);
   const snapshot = await request(f.app).get("/api/v1/register/snapshot").set("Authorization", "Bearer " + f.options.updaterMachineToken);
   assert.equal(snapshot.status, 200);
   assert.equal(snapshot.body.values.services.saturn.sni, sniRef);
@@ -78,13 +80,14 @@ for (const historical of ["four-key-bootstrap", "five-key-bootstrap"]) {
     const oldKeys = historical === "four-key-bootstrap" ? releaseKeys.slice(0, 4) : releaseKeys;
     f.save({ ...original, allowed_keys: [...oldKeys] });
     f.app.locals.kernel.store.setSetting(saturnMarker, "");
+    f.app.locals.kernel.store.setSetting(servitorMarker, "");
     if (historical === "four-key-bootstrap") f.app.locals.kernel.store.setSetting(windowMarker, "");
     f.restart();
-    assert.deepEqual(f.principal(), { ...original, allowed_keys: [...releaseKeys, ...saturnKeys] });
+    assert.deepEqual(f.principal(), { ...original, allowed_keys: [...releaseKeys, ...saturnKeys, servitorReleaseKey] });
     assert.equal(f.app.locals.kernel.store.getSetting(saturnMarker), hash(f.options.updaterMachineToken));
     assert.equal((await f.resolve(saturnKeys)).status, 200);
     f.restart();
-    assert.deepEqual(f.principal(), { ...original, allowed_keys: [...releaseKeys, ...saturnKeys] });
+    assert.deepEqual(f.principal(), { ...original, allowed_keys: [...releaseKeys, ...saturnKeys, servitorReleaseKey] });
 
     // Later operator revocation remains effective across repeated restarts.
     f.save({ ...f.principal(), allowed_keys: [...releaseKeys] });
@@ -95,6 +98,21 @@ for (const historical of ["four-key-bootstrap", "five-key-bootstrap"]) {
     assert.deepEqual(f.principal().allowed_keys, releaseKeys);
   });
 }
+
+test("Servitor discovery extends only the original enabled bootstrap grant", async t => {
+  const f = fixture(t);
+  const standard = { ...f.principal(), allowed_keys: [...releaseKeys, ...saturnKeys] };
+  f.save(standard);
+  f.app.locals.kernel.store.setSetting(servitorMarker, "");
+  assert.equal((await f.resolve([servitorReleaseKey])).status, 403);
+  f.restart();
+  assert.deepEqual(f.principal(), { ...standard, allowed_keys: [...standard.allowed_keys, servitorReleaseKey] });
+  assert.equal(f.app.locals.kernel.store.getSetting(servitorMarker), hash(f.options.updaterMachineToken));
+  f.save(standard);
+  f.restart();
+  assert.deepEqual(f.principal(), standard);
+  assert.equal((await f.resolve([servitorReleaseKey])).status, 403);
+});
 
 for (const restriction of ["disabled", "narrowed", "custom-expanded", "different-host", "window-revoked"]) {
   test(`Saturn discovery migration preserves ${restriction} host principal`, async t => {

@@ -17,7 +17,7 @@ const REGISTER_FIXTURE_VALUES = {
   "repositories.kernel.url": "https://github.com/psewdon1m-exocortex/kernel",
   "repositories.neptune.url": "https://github.com/psewdon1m-exocortex/neptune",
   "repositories.gryphon.url": "https://github.com/psewdon1m-exocortex/gryphon",
-  "repositories.updater.url": "https://github.com/psewdon1m-exocortex/updater",
+  "repositories.updater.url": "https://github.com/psewdon1m-exocortex/servitor",
   "services.kernel.sni": "kernel.example.com",
   "services.kernel.port": "443",
   "services.volt.sni": "volt.example.com",
