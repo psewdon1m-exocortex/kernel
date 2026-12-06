@@ -82,7 +82,7 @@ test("Neptune preset resolves only Windows synchronization discovery through the
   assert.equal((await call(["services.saturn.sni"])).status, 401);
   assert.equal((await request(app).post("/api/v1/outdoor/resolve").set("Authorization", "Bearer " + rotated.body.token).send({ keys: ["services.saturn.sni"] })).status, 200);
   const listed = await operator.get("/api/outdoor-tokens");
-  assert.deepEqual(listed.body.presets.map(item => item.id), ["pluto-v1", "neptune-v1"]);
+  assert.deepEqual(listed.body.presets.map(item => item.id), ["pluto-v1", "neptune-v1", "hyperion-v1"]);
   assert.equal(listed.body.tokens.find(item => item.id === created.body.id).preset, "neptune-v1");
   assert.equal(JSON.stringify(listed.body).includes(rotated.body.token), false);
   assert.equal(JSON.stringify(listed.body).includes("allowed_keys"), false);

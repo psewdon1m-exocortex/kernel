@@ -14,6 +14,13 @@ export const OUTDOOR_PRESETS = Object.freeze({
     "services.saturn.paths.sync_preferences",
     "repositories.neptune.url",
   ]),
+  "hyperion-v1": Object.freeze([
+    "services.saturn.sni",
+    "services.saturn.port",
+    "services.saturn.paths.sync",
+    "services.saturn.paths.sync_preferences",
+    "repositories.hyperion.url",
+  ]),
 });
 // Backward-compatible export for Pluto qualification tooling and legacy callers.
 export const OUTDOOR_KEYS = OUTDOOR_PRESETS["pluto-v1"];
@@ -81,6 +88,15 @@ export function assertResolveAllowed(auth, keys, snapshot) {
   // Protect aliases to the same secret as well as the namespace itself.
   const protectedRefs = new Set(leaves(snapshot.values).filter(([key]) => protectedKey(key)).map(([, value]) => value.toLowerCase()));
   const allowed = auth.principal ? new Set(auth.principal.allowed_keys) : null;
+  // Repository rename aliases are the same public discovery capability. Keep
+  // persisted legacy principals byte-for-byte intact; changing their preset's
+  // stored key set would invalidate existing tokens at startup. Never apply
+  // this alias to a generic machine principal, Pluto or unrelated namespaces.
+  if (allowed && auth.principal.profile === "outdoor" && auth.principal.enabled) {
+    const preset = outdoorPreset(auth.principal);
+    if (preset === "neptune-v1" && allowed.has("repositories.neptune.url")) allowed.add("repositories.hyperion.url");
+    if (preset === "hyperion-v1" && allowed.has("repositories.hyperion.url")) allowed.add("repositories.neptune.url");
+  }
   for (const key of keys) {
     const reference = nested(snapshot.values, key);
     const denied = allowed ? !allowed.has(key) : protectedKey(key) || typeof reference === "string" && protectedRefs.has(reference.toLowerCase());

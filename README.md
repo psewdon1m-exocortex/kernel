@@ -2,6 +2,20 @@
 
 ## Outdoor service tokens · Pluto and Neptune Windows
 
+Kernel0.4.1 prepares the two-step Neptune→Hyperion transition. New clients may
+use the `hyperion-v1` preset and `repositories.hyperion.url`. Existing
+`neptune-v1` identities keep the exact stored token hash, ID, enabled state and
+key list. Only those two versioned Outdoor presets gain a read alias between
+`repositories.neptune.url` and `repositories.hyperion.url`; this does not grant
+Pluto, generic machine principals or either client access to other namespaces.
+Secret refusal and revocation remain mandatory. The operator must explicitly add
+or update the Register bindings: this release does not seed or rewrite them.
+
+During stage1 keep `repositories.neptune.url` unchanged. After every Windows
+client has installed Neptune0.2.5 and the repository is renamed, set both
+repository keys to `https://github.com/psewdon1m-exocortex/hyperion`. Do not remove
+the legacy key during the transition. No tokens need to be regenerated.
+
 Settings → Security provides individually named Outdoor service tokens, disclosed once on creation or rotation. Choose the **Pluto outdoor token** or **Neptune outdoor token** preset; Kernel stores the preset and enforces its exact, versioned Register key allow-list. Neptune Windows uses the outdoor-only `POST /api/v1/outdoor/resolve` endpoint, which rejects the shared internal Kernel service token. Existing Pluto clients and pre-preset Pluto tokens remain compatible with `POST /api/v1/register/resolve`; an omitted preset in legacy token-creation automation is interpreted as `pluto-v1` during the migration window.
 
 The `pluto-v1` preset permits `services.saturn.sni`, `services.saturn.port` and `repositories.pluto.url`. The `neptune-v1` preset permits those Saturn coordinates required for Windows synchronization (`services.saturn.sni`, `services.saturn.port`, `services.saturn.paths.sync`, `services.saturn.paths.sync_preferences`) plus `repositories.neptune.url`. Secret values, full Register/Constitution access, operator APIs and internal machine control are denied. Revoke and rotation invalidate the former token immediately; Saturn folder access remains a separate device credential.

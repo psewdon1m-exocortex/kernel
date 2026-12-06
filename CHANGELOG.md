@@ -4,6 +4,15 @@ This document specializes [Part 00 — system unification specification](https:/
 
 ## Unreleased
 
+## 0.4.1
+
+- Prepare the Neptune0.2.5→Hyperion transition with a canonical `hyperion-v1`
+  Outdoor preset and narrowly scoped repository-key aliases.
+- Preserve existing principals and Register records without migration writes;
+  retain secret refusal, revocation and unrelated namespace restrictions.
+- Keep the production Register switch an explicit operator action after the
+  bridge is installed; repository rename belongs to the second stage.
+
 ## 0.4.0
 
 - Replace the Topology Map editor with the signed Scheme browser build from Forge.

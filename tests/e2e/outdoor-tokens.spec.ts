@@ -40,3 +40,24 @@ test("creates, rotates and confirms revoke of an Outdoor token without exposing 
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   }
 });
+
+test("issues a Hyperion token with the correct target while retaining the Neptune default", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Access Key", { exact: true }).fill("browser-test-access-key");
+  await page.getByLabel("Access Key", { exact: true }).press("Enter");
+  await expect(page.locator(".page-title h1")).toHaveText("dashboard");
+  await page.mouse.move(1, 200);
+  await page.getByRole("button", { name: /^Settings/ }).click();
+  const panel = page.locator(".outdoor-tokens");
+  await expect(panel.getByLabel("Token preset", { exact: true })).toHaveValue("neptune-v1");
+  await panel.getByLabel("Token name", { exact: true }).fill(`Hyperion ${Date.now()}`);
+  await panel.getByLabel("Token preset", { exact: true }).selectOption("hyperion-v1");
+  await panel.getByRole("button", { name: "Create token", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Outdoor service token", exact: true });
+  await expect(dialog).toContainText("Copy this token into Hyperion for Windows");
+  const token = await dialog.getByLabel("Outdoor service token", { exact: true }).inputValue();
+  expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  await dialog.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(panel).not.toContainText(token);
+  await expect(panel).toContainText("Hyperion outdoor token");
+});
