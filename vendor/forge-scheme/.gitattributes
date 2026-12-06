@@ -1,0 +1,5 @@
+.gitattributes text eol=lf
+forge-release-public-key.hex text eol=lf
+forge-scheme-web.json -text
+forge-scheme-web.json.gz binary
+forge-scheme-web.sig binary

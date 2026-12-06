@@ -5,8 +5,8 @@
   "documentSchemas": [
     1
   ],
-  "releaseTag": null,
-  "sourceRevision": null,
+  "releaseTag": "forge-v0.0.19",
+  "sourceRevision": "8fdabc52c1a925a2e8e7978cd3a216d2896c3663",
   "artifact": {
     "name": "forge-scheme-web.json.gz",
     "size": 749510,
