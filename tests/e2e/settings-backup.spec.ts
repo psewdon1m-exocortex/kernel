@@ -130,3 +130,27 @@ test("an outdated Saturn backend is terminal until the operator updates and relo
   await page.waitForTimeout(5_500);
   expect(policyRequests).toBe(1);
 });
+
+test("recovers backup initialization saved before the Servitor rename", async ({ page }) => {
+  const oldKey = "exocortex.initialize.v1.kernel.Neptune";
+  const currentKey = "exocortex.initialize.v1.kernel.Servitor Backup";
+  const id = "neptune-1700000000000-0123456789abcdef";
+  const request_id = "b8799cb2-e53a-4eee-a2b7-c0da862cb50f";
+  await page.addInitScript(({ key, hint }) => localStorage.setItem(key, JSON.stringify(hint)), {
+    key: oldKey, hint: { id, request_id },
+  });
+  await page.route("**/api/neptune/availability", route => route.fulfill({
+    json: { installed: true, linked: false, state: "unlinked", policy_protocol: 1, policy_supported: true },
+  }));
+  await page.route("**/api/neptune/initializations/" + id, route => route.fulfill({
+    json: { id, request_id, state: "INSTALLING" },
+  }));
+
+  await openSettings(page);
+  await page.getByRole("button", { name: "Connect backup worker", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Initialize Servitor Backup" }).getByText(id, { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(
+    ({ before, after }) => [localStorage.getItem(before), localStorage.getItem(after)],
+    { before: oldKey, after: currentKey },
+  )).toEqual([null, JSON.stringify({ id, request_id })]);
+});
