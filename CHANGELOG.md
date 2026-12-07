@@ -4,6 +4,11 @@ This document specializes [Part 00 — system unification specification](https:/
 
 ## Unreleased
 
+## 0.4.6
+
+- Use Servitor in the update dialog and current deployment instructions.
+- Pin the signed Servitor 0.6.28 compatibility bundle.
+
 ## 0.4.3
 
 - Discover signed, immutable Stable Scheme module releases tagged `scheme-v*`.

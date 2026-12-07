@@ -63,17 +63,16 @@ and only then promotes the stable release and image tags.
 
 ## Автоматические резервные копии
 
-Установщик Kernel синхронно устанавливает или переиспользует один общий Neptune
-из подписанного пакета релиза. Kernel выдаёт Updater отдельный машинный токен
-для чтения источников релизов и регистрации Wyvern на этом хосте; операторский
-Access Key для этого не используется. Создайте в Saturn одноразовый Neptune
-setup code, откройте Settings → Backup, нажмите **Initialize Neptune** и введите
-код. Эта операция подключает профиль Kernel к уже установленному агенту.
-`sudo kernel-install backup` выполняет тот же сценарий через CLI. После
-подключения расписание и ручной запуск
-резервного копирования настраиваются в Settings → Backup. Для этого нужен
-Neptune с поддержкой `policy_protocol: 1` и совместимый Saturn; более старый
-агент показывает требование обновления вместо редактора политики.
+Откройте Settings → Backup → **Connect backup worker**. Для новой привязки
+введите одноразовый код архива, созданный в Saturn. Servitor переиспользует
+существующего воркера и сохраняет уже зарегистрированный профиль. Выпущенные
+пакеты Kernel также поддерживают переходную упаковку для старых хостов.
+После подключения расписание и ручной запуск доступны в Settings → Backup.
+Для политик нужен воркер с `policy_protocol: 1` и совместимый Saturn.
+
+Servitor получает отдельный машинный токен для чтения разрешённых источников
+релизов и регистрации Wyvern на этом хосте. Операторский Access Key относится
+к интерфейсу Kernel.
 
 ## Production installation
 
@@ -246,10 +245,11 @@ verifier. Метаданные identities/grants входят в логичес�
 исходные machine credentials восстанавливаются отдельно. Общий bootstrap
 token нельзя переиспользовать как scoped principal.
 
-При bootstrap Kernel выдаёт Updater отдельный host-bound principal с доступом
-к `repositories.updater.url`, `repositories.neptune.url`,
-`repositories.gryphon.url`, `repositories.wyvern.url`,
+При bootstrap Kernel выдаёт Servitor отдельный host-bound principal с доступом
+к `repositories.servitor.url`, `repositories.gryphon.url`, `repositories.wyvern.url`,
 `repositories.window.url`, `services.saturn.sni` и `services.saturn.port`.
+Переходный список также сохраняет `repositories.updater.url` и
+`repositories.neptune.url` для прежних клиентов.
 Два ключа Saturn разрешают поиск recovery-хранилища для host-служб; доступ
 к service tokens и остальному Register не выдаётся. Версия 0.3.8 один раз добавляет Window к прежнему
 стандартному набору из четырёх ключей. Если оператор уже менял список ключей
@@ -257,7 +257,7 @@ token нельзя переиспользовать как scoped principal.
 Window также не отменяется при перезапуске. Следующая миграция один раз добавляет
 два ключа Saturn только к неизменённому стандартному набору bootstrap principal;
 отключённые, удалённые и настроенные оператором principals сохраняются.
-На прежнем Kernel явный `Advanced: recovery Saturn origin override` в Updater
+На прежнем Kernel явный `Advanced: recovery Saturn origin override` в Servitor
 позволяет указать HTTPS origin. Обычная регистрация после HTTP 403 не использует
 сохранённый адрес автоматически.
 
@@ -334,7 +334,7 @@ URL в сетевые probes. Laboratory использует публичный
 `/api/health`; без `services.laboratory.sni`, `port`, `health.path` и
 `health.contract` его карточка явно показывает `UNCONFIGURED`. Chronos
 использует `/api/public/reachability`; его локальный `/api/health` намеренно не
-публикуется через Nginx. Updater и Neptune не являются HTTP-сервисами, а публичная
+публикуется через Nginx. Servitor и его воркер обслуживаются локально, а публичная
 поверхность Gryphon принимает только аутентифицированные Telegram webhooks,
 поэтому эти компоненты в Dashboard не проверяются.
 
@@ -363,15 +363,14 @@ API отвечает `REGISTER_VALUE_MIGRATION_REQUIRED`. После замен�
 ## Обновления Kernel
 
 Production-обновление не должно клонировать и собирать весь репозиторий на VPS.
-Используется отдельный host-level updater, checksummed release manifest,
-предсобранный OCI image по digest, backup, health check и automatic rollback.
-Подробности: [WEB_SERVICE_UPDATE_ARCHITECTURE.md](WEB_SERVICE_UPDATE_ARCHITECTURE.md).
+Servitor применяет подписанный манифест, фиксированный OCI digest, сохранённую
+резервную копию и проверку готовности с автоматическим откатом.
+Подробности в [протоколе обновления](docs/UPDATE-PROTOCOL.md).
 
-Settings содержит операторский `Updater`: по явному запросу он читает
-`repositories.kernel.url` из Register и проверяет только релизы `kernel-v*`.
-Отдельная ручная проверка версии Updater читает `repositories.updater.url` и
-проверяет релизы `updater-v*`; установка выбранной версии самого Updater доступна в том же overlay без
-бэкапа. CLI `updater update --head kernel` остаётся эквивалентным средством.
+Settings → Updates проверяет `repositories.kernel.url` и теги `kernel-v*`.
+Для проверки и установки выпуска самого Servitor используйте `sudo servitor tui`.
+Он читает `repositories.servitor.url`, а прежний `repositories.updater.url`
+использует, если канонического ключа нет.
 Автоматического polling нет. Audit ограничен одновременно числом записей,
 возрастом и суммарным размером хранимых событий через
 `KERNEL_AUDIT_MAX_ENTRIES`, `KERNEL_AUDIT_RETENTION_DAYS` и
@@ -380,7 +379,7 @@ Settings содержит операторский `Updater`: по явному 
 Backup ZIP можно создать и скачать через Settings. Выбор локального архива
 открывается непосредственно из карточки; затем Restore проверяет его без
 изменения live state, показывает метаданные и требует отдельного подтверждения.
-Там же отображается доступность Neptune, настраивается расписание экспорта в
+Там же отображается доступность Servitor Backup, настраивается расписание экспорта в
 Saturn и запускается немедленная копия. Импорт создаёт новые актуальные ревизии
 и не меняет Access Key.
 
@@ -424,5 +423,5 @@ on the host. No update ZIP is retained on the application host.
 
 Release builds pin the published Servitor compatibility installer by the SHA-256 in
 `.release/servitor.sha256` and verify it before extraction. This digest was
-verified against the production-signed Updater manifest and existing trust key.
+verified against the production-signed Servitor compatibility manifest and existing trust key.
 The host-dependency gate verifies the exact signed release and its separately declared compatibility minimum.

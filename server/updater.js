@@ -32,7 +32,7 @@ export function parseGitHubRepository(repositoryUrl) {
     throw Object.assign(new Error("Repository URL is invalid"), { status: 400 });
   }
   if (parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "github.com") {
-    throw Object.assign(new Error("Updater currently supports HTTPS GitHub repositories"), { status: 400 });
+    throw Object.assign(new Error("Servitor currently supports HTTPS GitHub repositories"), { status: 400 });
   }
   const segments = parsed.pathname.split("/").filter(Boolean);
   if (segments.length !== 2) {

@@ -24,7 +24,7 @@ function request(socketPath, controlToken, method, route, body, timeoutMs = 10_0
       response.on("data", (chunk) => {
         size += chunk.length;
         if (size > 4 * 1024 * 1024) {
-          response.destroy(new Error("Updater response exceeds 4 MB"));
+          response.destroy(new Error("Servitor response exceeds 4 MB"));
           return;
         }
         chunks.push(chunk);
@@ -34,12 +34,12 @@ function request(socketPath, controlToken, method, route, body, timeoutMs = 10_0
         try {
           result = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
         } catch {
-          reject(Object.assign(new Error("Updater returned invalid JSON"), { status: 502 }));
+          reject(Object.assign(new Error("Servitor returned invalid JSON"), { status: 502 }));
           return;
         }
         if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
           reject(Object.assign(
-            new Error(result.error || `Updater returned HTTP ${response.statusCode}`),
+            new Error(result.error || `Servitor returned HTTP ${response.statusCode}`),
             { status: response.statusCode === 409 ? 409 : 502 },
           ));
           return;
@@ -47,7 +47,7 @@ function request(socketPath, controlToken, method, route, body, timeoutMs = 10_0
         resolve(result);
       });
     });
-    call.on("timeout", () => call.destroy(new Error("Updater request timed out")));
+    call.on("timeout", () => call.destroy(new Error("Servitor request timed out")));
     call.on("error", (error) => {
       const unavailable = ["ENOENT", "ECONNREFUSED", "EACCES"].includes(error?.code);
       reject(Object.assign(
