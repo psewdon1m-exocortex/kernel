@@ -30,7 +30,7 @@ for (const configured of [false, true]) test(`Neptune ${configured ? "unreachabl
   const policy=await agent.get("/api/neptune/policy");
   assert.ok([502,503].includes(policy.status));
   assert.equal(policy.body.code,configured ? "NEPTUNE_UNAVAILABLE" : "NEPTUNE_NOT_CONFIGURED");
-  assert.equal(policy.body.error,configured ? "Neptune is unavailable. Check the connection and retry." : "Initialize Neptune to enable automatic backups.");
+  assert.equal(policy.body.error,configured ? "The backup worker is unavailable. Check the connection and retry." : "Connect the backup worker to enable automatic backups.");
   assert.ok(!JSON.stringify(policy.body).includes(dataDir));
   assert.ok(!JSON.stringify(policy.body).includes("local-fixture-control-token"));
 });

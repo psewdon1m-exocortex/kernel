@@ -818,7 +818,7 @@ describe("Kernel API", () => {
     assert.equal(updaterStatus.body.kernel_version, "0.1.1");
     const updaterUpdate = await agent.post("/api/updater/self-update/check");
     assert.equal(updaterUpdate.status, 403);
-    assert.match(updaterUpdate.body.error, /updater tui/);
+    assert.match(updaterUpdate.body.error, /servitor tui/);
     assert.equal((await agent.post("/api/updater/self-update/install")).status, 403);
     assert.equal((await agent.post("/api/update-flow/check").send({ component: "updater" })).status, 403);
     assert.equal((await agent.post("/api/update-flow/install/updater").send({ version: "0.2.0", request_id: "01234567-0123-4123-8123-012345678901" })).status, 403);
