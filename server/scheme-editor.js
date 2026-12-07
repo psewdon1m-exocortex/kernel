@@ -10,7 +10,12 @@ const assetName = `${manifestName}.gz`;
 const signatureName = "forge-scheme-web.sig";
 const signatureDomain = Buffer.from("forge.scheme-web.v1\0");
 const format = "forge-scheme-web-v1";
-const tagPattern = /^forge-v(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})$/;
+const versionPattern = /^(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})$/;
+function exactTag(tag) {
+  return typeof tag === "string" && (tag.startsWith("scheme-v") || tag.startsWith("forge-v"))
+    && tag === tag.trim() && versionPattern.test(tag.slice(tag.indexOf("v") + 1));
+}
+const legacyReleases = new Set(["forge-v0.0.19", "forge-v0.0.21", "forge-v0.0.22"]);
 const digestPattern = /^[a-f\d]{64}$/;
 const maxAsset = 2 * 1024 * 1024;
 const repository = "psewdon1m/forge";
@@ -20,13 +25,23 @@ const failure = (message, status = 400) => Object.assign(new Error(message), { s
 const bundledDir = fileURLToPath(new URL("../vendor/forge-scheme/", import.meta.url));
 const publicKeyName = "forge-release-public-key.hex";
 
+function updateRelease(tag) {
+  return exactTag(tag) && tag !== "scheme-v0.0.0"
+    && (tag.startsWith("scheme-v") || legacyReleases.has(tag));
+}
+
+function stableRelease(item) {
+  return item?.immutable === true && item.draft === false && item.prerelease === false;
+}
+
 function keyFromHex(hex) {
   if (!digestPattern.test(hex ?? "")) throw failure("Configure the trusted Forge release public key to check for updates", 503);
   return createPublicKey({ format: "jwk", key: { kty: "OKP", crv: "Ed25519", x: Buffer.from(hex, "hex").toString("base64url") } });
 }
 
 function validateManifest(value, tag) {
-  if (value?.format !== format || !tagPattern.test(`forge-v${value.version}`) || value.protocol !== 1
+  if (value?.format !== format || typeof value.version !== "string" || !versionPattern.test(value.version)
+    || (tag && value.version === "0.0.0") || (tag?.startsWith("scheme-v") && tag !== `scheme-v${value.version}`) || value.protocol !== 1
     || !Array.isArray(value.documentSchemas) || !value.documentSchemas.includes(1)
     || value.releaseTag !== tag || (tag && !/^[a-f\d]{40}$/.test(value.sourceRevision))
     || value.artifact?.name !== assetName || !digestPattern.test(value.artifact.sha256)
@@ -45,7 +60,7 @@ function unpack(bytes, entry) {
 }
 
 function signedManifest(bytes, signature, publicKey, tag) {
-  if (!tagPattern.test(tag ?? "") || bytes.length > 8192 || signature.length !== 64
+  if (!exactTag(tag) || bytes.length > 8192 || signature.length !== 64
     || !verify(null, Buffer.concat([signatureDomain, bytes]), publicKey, signature)) {
     throw failure("Invalid Forge Scheme release signature", 502);
   }
@@ -133,25 +148,36 @@ export function createSchemeEditor({ store, dataDir, publicKeyHex = "", fetcher 
 
   async function release(tag) {
     if (!publicKey) throw failure("Configure the trusted Forge release public key to check for updates", 503);
-    if (!tagPattern.test(tag ?? "")) throw failure("Select an exact Forge release tag");
+    if (!updateRelease(tag)) throw failure("Select an exact Scheme release tag");
     const [bytes, signature] = await Promise.all([asset(tag, manifestName, 8192), asset(tag, signatureName, 64)]);
     return signedManifest(bytes, signature, publicKey, tag);
   }
 
   async function availableReleases() {
     if (!publicKey) throw failure("Configure the trusted Forge release public key to check for updates", 503);
-    const bytes = await download(fetcher, `https://api.github.com/repos/${repository}/releases?per_page=30`, 1024 * 1024);
-    const releases = JSON.parse(bytes.toString("utf8"));
-    if (!Array.isArray(releases)) throw failure("Invalid Forge release catalog", 502);
-    const tags = releases.filter((item) => item.immutable && !item.draft && !item.prerelease && tagPattern.test(item.tag_name)
-      && [manifestName, signatureName, assetName].every((name) => item.assets?.some((entry) => entry.name === name)))
-      .map((item) => item.tag_name).slice(0, 8);
+    const standalone = new Set();
+    const legacy = new Set();
+    for (let page = 1; page <= 3 && standalone.size < 8; page++) {
+      const bytes = await download(fetcher,
+        `https://api.github.com/repos/${repository}/releases?per_page=30&page=${page}`, 1024 * 1024);
+      const releases = JSON.parse(bytes.toString("utf8"));
+      if (!Array.isArray(releases)) throw failure("Invalid Forge release catalog", 502);
+      for (const item of releases) {
+        if (!stableRelease(item) || !updateRelease(item.tag_name) || !Array.isArray(item.assets)
+          || ![manifestName, signatureName, assetName].every((name) => item.assets.some((entry) => entry?.name === name))) continue;
+        (item.tag_name.startsWith("scheme-v") ? standalone : legacy).add(item.tag_name);
+      }
+      if (releases.length < 30) break;
+    }
+    const tags = [...standalone, ...legacy].slice(0, 8);
     const verified = await Promise.allSettled(tags.map(release));
     const active = readState().active;
     const newer = (version) => version.localeCompare(active.version, "en", { numeric: true }) > 0;
     const unique = new Map();
     for (const result of verified) {
-      if (result.status === "fulfilled" && newer(result.value.version)) unique.set(result.value.version, result.value);
+      if (result.status === "fulfilled" && newer(result.value.version) && !unique.has(result.value.version)) {
+        unique.set(result.value.version, result.value);
+      }
     }
     return { versions: [...unique.values()].sort((a, b) => b.version.localeCompare(a.version, "en", { numeric: true })), rejected: verified.filter((result) => result.status === "rejected").length };
   }
@@ -168,14 +194,14 @@ export function createSchemeEditor({ store, dataDir, publicKeyHex = "", fetcher 
   }
 
   async function stage(tag, digest, actor) {
-    if (!tagPattern.test(tag ?? "") || typeof digest !== "string" || !digestPattern.test(digest)) throw failure("Select an exact Forge Scheme release");
+    if (!updateRelease(tag) || typeof digest !== "string" || !digestPattern.test(digest)) throw failure("Select an exact Forge Scheme release");
     const state = readState();
     if (state.outcome?.status === "running") throw failure("A Scheme operation is already in progress", 409);
     const outcome = { action: "stage", status: "running", tag };
     writeState({ ...state, outcome });
     try {
       const info = JSON.parse((await download(fetcher, `https://api.github.com/repos/${repository}/releases/tags/${tag}`, 256 * 1024)).toString("utf8"));
-      if (info?.tag_name !== tag || !info.immutable || info.draft || info.prerelease) throw failure("The Forge release is not immutable and stable", 409);
+      if (!stableRelease(info) || info.tag_name !== tag) throw failure("The Forge release is not immutable and stable", 409);
       const entry = await release(tag);
       if (entry.digest !== digest || entry.version.localeCompare(state.active.version, "en", { numeric: true }) <= 0) {
         throw failure("The selected Scheme release changed or is not newer", 409);

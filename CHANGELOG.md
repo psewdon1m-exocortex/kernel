@@ -4,6 +4,11 @@ This document specializes [Part 00 — system unification specification](https:/
 
 ## Unreleased
 
+## 0.4.3
+
+- Discover signed, immutable Stable Scheme module releases tagged `scheme-v*`.
+- Keep the existing signed baseline and previous editor versions. Checking, staging, activating and rolling back Scheme remain manual in Settings → Topology Map.
+
 ## 0.4.2
 
 - Exit Topology Map Focus with Escape. Scheme 0.0.3 can also forward Escape from its canvas after handling its own controls.

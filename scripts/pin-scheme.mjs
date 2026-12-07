@@ -20,5 +20,5 @@ if (args.length === 1 && args[0] === "--verify") {
   for (const [file, bytes] of Object.entries(files)) fs.writeFileSync(path.join(vendor, file), bytes);
   console.log(`Pinned Forge Scheme ${entry.version} (${entry.tag}, ${entry.digest})`);
 } else {
-  throw new Error("Usage: node scripts/pin-scheme.mjs RELEASE_DIRECTORY FORGE_TAG, or --verify");
+  throw new Error("Usage: node scripts/pin-scheme.mjs RELEASE_DIRECTORY SCHEME_OR_LEGACY_FORGE_TAG, or --verify");
 }

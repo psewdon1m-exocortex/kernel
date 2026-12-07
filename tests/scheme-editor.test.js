@@ -17,17 +17,25 @@ const passwordHash = "unused-test-password-hash";
 const defaultsDir = path.resolve("data/defaults");
 const rectangle = () => ({ id: randomUUID(), kind: "rectangle", position: { x: 0, y: 0 }, width: 100, height: 40, text: "Saved shape" });
 
-test("the Kernel release pin requires the exact signed Forge artifact", async (t) => {
+test("the Kernel release pin requires the exact signed Scheme artifact and accepts legacy pins", async (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "kernel-scheme-pin-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const { tag, digest, schemeReleasePublicKeyHex, schemeReleaseFetch } = schemeReleaseFixture();
-  for (const name of ["forge-scheme-web.json", "forge-scheme-web.json.gz", "forge-scheme-web.sig"]) {
-    const response = await schemeReleaseFetch(`https://github.com/psewdon1m/forge/releases/download/${tag}/${name}`);
-    fs.writeFileSync(path.join(directory, name), Buffer.from(await response.arrayBuffer()));
+  for (const legacy of [false, true]) {
+    const { tag, digest, remote, schemeReleasePublicKeyHex, schemeReleaseFetch } = schemeReleaseFixture({ legacy });
+    const copy = async (name) => {
+      const response = await schemeReleaseFetch(`https://github.com/psewdon1m/forge/releases/download/${tag}/${name}`);
+      fs.writeFileSync(path.join(directory, name), Buffer.from(await response.arrayBuffer()));
+    };
+    for (const name of ["forge-scheme-web.json", "forge-scheme-web.json.gz", "forge-scheme-web.sig"]) await copy(name);
+    assert.equal(verifySchemePin(directory, tag, schemeReleasePublicKeyHex).entry.digest, digest);
+    assert.throws(() => verifySchemePin(directory, "forge-v1.2.4", schemeReleasePublicKeyHex), /manifest/i);
+    assert.throws(() => verifySchemePin(directory, tag, schemeReleaseFixture().schemeReleasePublicKeyHex), /signature/i);
+    if (legacy) continue;
+    remote.response = "version";
+    await copy("forge-scheme-web.json");
+    await copy("forge-scheme-web.sig");
+    assert.throws(() => verifySchemePin(directory, tag, schemeReleasePublicKeyHex), /manifest/i);
   }
-  assert.equal(verifySchemePin(directory, tag, schemeReleasePublicKeyHex).entry.digest, digest);
-  assert.throws(() => verifySchemePin(directory, "forge-v1.2.4", schemeReleasePublicKeyHex), /manifest/i);
-  assert.throws(() => verifySchemePin(directory, tag, schemeReleaseFixture().schemeReleasePublicKeyHex), /signature/i);
 });
 
 test("manual Scheme staging verifies releases and rolls back offline after a restart", async (t) => {
@@ -55,8 +63,25 @@ test("manual Scheme staging verifies releases and rolls back offline after a res
   assert.equal((await agent.post(`${base}/stage`).send({ tag, digest })).status, 502);
   remote.response = "digest";
   assert.equal((await agent.post(`${base}/stage`).send({ tag, digest })).status, 400);
+  remote.response = "protocol";
+  assert.equal((await agent.post(`${base}/stage`).send({ tag, digest })).status, 400);
+  assert.equal((await agent.get(base)).body.active.digest, original.digest);
+  remote.response = "unavailable";
+  assert.equal((await agent.post(`${base}/stage`).send({ tag, digest })).status, 502);
+  const store = app.locals.kernel.store;
+  const editor = JSON.parse(store.getSetting("scheme_editor_state_v1"));
+  store.setSetting("scheme_editor_state_v1", JSON.stringify({ ...editor, outcome: { action: "stage", status: "running", tag } }));
+  store.close();
+  agent = await open();
+  assert.equal((await agent.get(base)).body.outcome.message, "Staging was interrupted");
   assert.equal((await agent.get(base)).body.active.digest, original.digest);
   remote.response = "valid";
+  const stable = remote.release;
+  remote.release = { ...stable, prerelease: true };
+  assert.equal((await agent.post(`${base}/stage`).send({ tag, digest })).status, 409);
+  remote.release = stable;
+  assert.equal((await agent.post(`${base}/stage`).send({ tag: "forge-v0.0.23", digest })).status, 400);
+  remote.catalog = [...Array.from({ length: 30 }, (_, i) => ({ ...stable, tag_name: `forge-v1.0.${i}` })), stable];
   assert.equal((await agent.post(`${base}/check`)).body.versions[0].digest, digest);
   const staged = await agent.post(`${base}/stage`).send({ tag, digest });
   assert.equal(staged.body.staged.digest, digest);
