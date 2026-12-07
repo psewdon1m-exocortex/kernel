@@ -1,0 +1,121 @@
+name: Finalize staged Kernel 0.4.3
+
+on:
+  push:
+    branches: [codex/kernel-0.4.3-release-recovery]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finalize-kernel-0.4.3
+
+jobs:
+  finalize:
+    if: github.repository == 'psewdon1m-exocortex/kernel'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: kernel-v0.4.3
+      VERSION: 0.4.3
+      REVISION: 7902299e119cc4ea7753912b283b015953a629cc
+      SOURCE_RUN: '47877033263'
+      RELEASE_ID: '472655194'
+      TRUST_SHA256: 0a72b54fb8d8d4788473c1aab1252d952388d05edaee0a6b9f322990288de105
+      IMAGE: ghcr.io/psewdon1m-exocortex/kernel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/kernel-v0.4.3
+          path: qualified
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@v3.10.1
+      - uses: docker/setup-buildx-action@v3
+      - name: Bind the continuation to the original run, tag, and staged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C qualified rev-parse HEAD)" = "$REVISION"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$REVISION"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$REVISION"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$REVISION" --arg tag "$TAG" '
+              .head_sha == $sha and .head_branch == $tag and .path == ".github/workflows/release.yml"
+              and .event == "push" and .run_attempt == 1 and .status == "completed" and .conclusion == "failure"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/attempts/1/jobs" | jq -e '
+            .jobs as $jobs | ["quality-gate / verify", "quality-gate / Pre-push gate", "prepare"] |
+            all(.[]; . as $name | any($jobs[]; .name == $name and .conclusion == "success"))'
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
+            jq '.assets |= map(select(.name != "known-problems-report.json"))' > qualified/staged-release.json
+          jq -e --arg tag "$TAG" '.tag_name == $tag and .prerelease and (.draft | not)
+            and (.assets | length == 10) and all(.assets[]; .state == "uploaded" and (.digest | test("^sha256:[a-f0-9]{64}$")))' qualified/staged-release.json
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47877033263'
+          artifact-ids: '16086565705'
+          merge-multiple: true
+          path: qualified/
+      - name: Verify original qualification, staged signatures and anonymous downloads
+        working-directory: qualified
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          GITHUB_REF_NAME="$TAG" GITHUB_RUN_ID="$SOURCE_RUN" GITHUB_RUN_ATTEMPT=1 \
+            python3 scripts/known-problems-gate.py --phase pre-signing
+          mkdir release-artifacts .release-recovery
+          cp ../scripts/known-problems-gate.py ../scripts/verify-published-assets.py .release-recovery/
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir release-artifacts \
+            --pattern 'bootstrap.sh*' --pattern 'kernel.pem*' --pattern 'kernel-release.json*' --pattern "kernel-$VERSION-compose.tar.gz*"
+          test "$(sha256sum release-artifacts/kernel.pem | cut -d' ' -f1)" = "$TRUST_SHA256"
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/$TAG"
+          for file in bootstrap.sh "kernel-$VERSION-compose.tar.gz" kernel.pem kernel-release.json kernel-release.json.sig.json; do
+            cosign verify-blob --bundle "release-artifacts/$file.sigstore.json" --certificate-identity "$identity" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "release-artifacts/$file"
+          done
+          jq -e --arg image "$IMAGE" --arg version "$VERSION" '.service == "kernel" and .channel == "stable"
+            and .version == $version and .image.reference == $image and (.image.digest | test("^sha256:[a-f0-9]{64}$"))' release-artifacts/kernel-release.json
+          digest="$(jq -r .image.digest release-artifacts/kernel-release.json)"
+          docker buildx imagetools inspect "$IMAGE:candidate-$REVISION" | awk -v expected="$digest" '
+            /^Digest:/ { if ($2 == expected) matched=1 } END { exit !matched }'
+          KERNEL_RELEASE_METADATA="$PWD/staged-release.json" GITHUB_REF_NAME="$TAG" \
+            python3 .release-recovery/known-problems-gate.py --record published-assets --command \
+              python3 .release-recovery/verify-published-assets.py release-artifacts
+          GITHUB_REF_NAME="$TAG" python3 .release-recovery/known-problems-gate.py --phase final --prior-run "$SOURCE_RUN:1"
+          cp known-problems-report.json release-artifacts/known-problems-report.json
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: qualified/release-artifacts/*
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish the verified staged release as Stable
+        working-directory: qualified
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$REVISION"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$REVISION"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
+            jq '.assets |= map(select(.name != "known-problems-report.json"))' > current-release.json
+          jq -es 'def inventory: .assets | map({id, name, digest, size, state}) | sort_by(.id);
+            (.[0] | inventory) == (.[1] | inventory) and .[1].prerelease and (.[1].draft | not)' staged-release.json current-release.json
+          gh release upload "$TAG" release-artifacts/known-problems-report.json --repo "$GITHUB_REPOSITORY" --clobber
+          digest="$(jq -r .image.digest release-artifacts/kernel-release.json)"
+          docker buildx imagetools create --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" "$IMAGE@$digest"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest=false

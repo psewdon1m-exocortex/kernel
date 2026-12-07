@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -26,18 +27,22 @@ core_names = [
     f"kernel-{version}-compose.tar.gz",
 ]
 names = core_names + [name + ".sigstore.json" for name in core_names]
+metadata_file = os.getenv("KERNEL_RELEASE_METADATA")
 with tempfile.TemporaryDirectory() as directory:
     downloaded = Path(directory)
     metadata = None
     for attempt in range(10):
         try:
-            request = urllib.request.Request(
-                f"https://api.github.com/repos/psewdon1m-exocortex/kernel/releases/tags/{tag}",
-                headers={"Accept": "application/vnd.github+json", "User-Agent": "kernel-release-verifier"},
-            )
-            with urllib.request.urlopen(request, timeout=60) as response:
-                metadata = json.load(response)
-            if {item["name"] for item in metadata["assets"]} == set(names):
+            if metadata_file:
+                metadata = json.loads(Path(metadata_file).read_bytes())
+            else:
+                request = urllib.request.Request(
+                    f"https://api.github.com/repos/psewdon1m-exocortex/kernel/releases/tags/{tag}",
+                    headers={"Accept": "application/vnd.github+json", "User-Agent": "kernel-release-verifier"},
+                )
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    metadata = json.load(response)
+            if metadata["tag_name"] == tag and not metadata["draft"] and {item["name"] for item in metadata["assets"]} == set(names):
                 break
         except Exception:
             if attempt == 9:
@@ -82,4 +87,5 @@ with tempfile.TemporaryDirectory() as directory:
     hashes = [line.split()[0] for line in remote.splitlines()]
     local = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     assert hashes and hashes[-1] == local, "Published tag points to a different commit"
-print(json.dumps({"result": "PASS", "tag": tag, "assets": names, "anonymous": True, "embedded_public_trust": True, "revision": local}))
+print(json.dumps({"result": "PASS", "tag": tag, "assets": names, "anonymous": True, "metadata_supplied": bool(metadata_file),
+                  "embedded_public_trust": True, "revision": local}))

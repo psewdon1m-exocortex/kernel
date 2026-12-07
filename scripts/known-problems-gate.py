@@ -115,6 +115,7 @@ def main():
     parser.add_argument("--report", default="known-problems-report.json")
     parser.add_argument("--record")
     parser.add_argument("--command", nargs=argparse.REMAINDER)
+    parser.add_argument("--prior-run")
     args = parser.parse_args()
     policy = read_json(POLICY)
     directory = (ROOT / args.evidence_dir).resolve()
@@ -128,6 +129,9 @@ def main():
     revision = git("rev-parse", "HEAD")
     run_id = os.getenv("GITHUB_RUN_ID", "local") + ":" + os.getenv("GITHUB_RUN_ATTEMPT", "1")
     identity = {"revision": revision, "catalog_sha256": policy["catalog_sha256"], "run_id": run_id}
+    if args.prior_run and (args.phase != "final" or args.record or
+                           not re.fullmatch(r"[1-9]\d*:[1-9]\d*", args.prior_run)):
+        raise ValueError("A prior Actions run is only valid for final qualification")
     if args.record:
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,40}", args.record or "") or not args.command:
             raise ValueError("A receipt needs a named executable command")
@@ -171,7 +175,10 @@ def main():
                     continue
                 receipt = read_json(receipt_path)
                 log = directory / receipt.get("log", "")
-                if log.parent != directory or not log.is_file() or any(receipt.get(key) != value for key, value in identity.items()):
+                expected = identity
+                if args.prior_run and entry.get("phase") != "final":
+                    expected = {**identity, "run_id": args.prior_run}
+                if log.parent != directory or not log.is_file() or any(receipt.get(key) != value for key, value in expected.items()):
                     good = False
                     continue
                 if receipt.get("case") != case or not receipt.get("command") or digest(log.read_bytes()) != receipt.get("log_sha256"):
@@ -226,6 +233,8 @@ def main():
             "reason": "Production DNS/TLS, provider credentials, external reachability and installed helper versions require the operator activation checks in DEPLOYMENT_READINESS.md.",
         },
     }
+    if args.prior_run:
+        report["pre_signing_run_id"] = args.prior_run
     (ROOT / args.report).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Part 12 {args.phase}: {len(checks)} IDs, {len(unresolved)} unresolved, qualification={report['release_qualification']}")
     return 1 if unresolved and args.phase != "structure" else 0
