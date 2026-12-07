@@ -1,5 +1,12 @@
 # Exocortex Kernel
 
+## Topology Map · Scheme 0.0.3
+
+Open **Settings → Topology Map** to check for a signed Scheme release. Stage
+the release, draw an element in the preview, and confirm activation. **Roll
+back Scheme** restores the previous editor without a network request and
+preserves the saved map. A Kernel upgrade retains the selected editor.
+
 ## Outdoor service tokens · Pluto and Neptune Windows
 
 Kernel0.4.1 prepares the two-step Neptune→Hyperion transition. New clients may

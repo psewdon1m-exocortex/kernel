@@ -4,6 +4,12 @@ This document specializes [Part 00 — system unification specification](https:/
 
 ## Unreleased
 
+## 0.4.2
+
+- Exit Topology Map Focus with Escape. Scheme 0.0.3 can also forward Escape from its canvas after handling its own controls.
+- Fit the Topology Map canvas within the viewport at narrow widths and in Focus.
+- Manually check for the signed Scheme 0.0.3 release in Settings → Topology Map, draw an element in the preview, and activate it. Rollback restores the previous editor offline and preserves the map.
+
 ## 0.4.1
 
 - Prepare the Neptune0.2.5→Hyperion transition with a canonical `hyperion-v1`
