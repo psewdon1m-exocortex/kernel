@@ -158,7 +158,7 @@ test("operator can navigate every Kernel section", async ({ page }) => {
   const updatesGeometry = await updatesSection.boundingBox();
   expect(Math.abs((updatesGeometry?.width ?? 0) - 1610)).toBeLessThanOrEqual(1);
   expect(updatesGeometry?.height ?? 0).toBeLessThan(500);
-  await expect(updatesSection.getByText("Local updater agent:", { exact: true })).toBeVisible();
+  await expect(updatesSection.getByText("Local Servitor:", { exact: true })).toBeVisible();
   await expect(updatesSection.getByText("Kernel Register:", { exact: true })).toBeVisible();
   await expect(updatesSection.getByRole("button", { name: "Check for updates" })).toBeVisible();
   await expect(updatesSection.getByRole("heading", { name: "Updater version", exact: true })).toHaveCount(0);
