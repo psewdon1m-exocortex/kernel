@@ -1506,7 +1506,7 @@ export function createKernelApp(options) {
   });
 
   app.post("/api/neptune/update/check", requireOperator, (_req, res) => {
-    res.status(403).json({ message: "Check Neptune releases with sudo updater tui on the host" });
+    res.status(403).json({ message: "Check backup worker releases with sudo servitor tui on the host" });
   });
 
   app.post("/api/neptune/unlink", requireOperator, async (req, res, next) => {
@@ -1517,7 +1517,7 @@ export function createKernelApp(options) {
     } catch (error) { next(error); }
   });
   app.post("/api/neptune/update/install", requireOperator, (_req, res) => {
-    res.status(403).json({ message: "Update Neptune with sudo updater tui on the host" });
+    res.status(403).json({ message: "Update the backup worker with sudo servitor tui on the host" });
   });
 
   mountUpdateFlow(app, { prefix: "/api/update-flow", service: "kernel", helpers: [], authorize: requireOperator, headId: updaterHeadId,
@@ -1712,11 +1712,11 @@ export function createKernelApp(options) {
   });
 
   app.post("/api/updater/self-update/check", requireOperator, async (req, res, next) => {
-    res.status(403).json({ error: "Check Updater releases with sudo updater tui on the host" });
+    res.status(403).json({ error: "Check Servitor releases with sudo servitor tui on the host" });
   });
 
   app.post("/api/updater/self-update/install", requireOperator, async (_req, res, next) => {
-    res.status(403).json({ error: "Update Updater with sudo updater tui on the host" });
+    res.status(403).json({ error: "Update Servitor with sudo servitor tui on the host" });
   });
 
   if (fs.existsSync(distDir)) {
@@ -1743,7 +1743,7 @@ export function createKernelApp(options) {
 
   app.use((error, req, res, _next) => {
     if (req.path.startsWith("/api/neptune/") && error?.code === "NEPTUNE_NOT_CONFIGURED") {
-      return res.status(503).json({ code: "NEPTUNE_NOT_CONFIGURED", error: "Initialize Neptune to enable automatic backups." });
+      return res.status(503).json({ code: "NEPTUNE_NOT_CONFIGURED", error: "Connect the backup worker to enable automatic backups." });
     }
     const isUploadLimit = error?.code === "LIMIT_FILE_SIZE";
     const isDuplicate = typeof error?.message === "string" && error.message.includes("UNIQUE constraint failed");
@@ -1754,7 +1754,7 @@ export function createKernelApp(options) {
       : isDuplicate
         ? "A Register entry with this key already exists"
         : neptuneUnavailable
-          ? "Neptune is unavailable. Check the connection and retry."
+          ? "The backup worker is unavailable. Check the connection and retry."
         : status >= 500
           ? "Internal server error"
           : error.message;

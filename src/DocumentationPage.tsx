@@ -163,7 +163,7 @@ docker compose ps`}</pre>
         <li><strong>Appearance:</strong> accent color preview plus Sidebar behavior.</li>
         <li><strong>Security:</strong> Access Key rotation and session revocation.</li>
         <li><strong>Backup:</strong> complete archive creation, direct local-file inspection and confirmed restore, plus local Neptune status and initialization.</li>
-        <li><strong>Updates:</strong> independent Kernel Register and local Updater reachability and Kernel release discovery. Check and update Updater through <code>sudo updater tui</code> on the host.</li>
+        <li><strong>Updates:</strong> independent Kernel Register and local Updater reachability and Kernel release discovery. Check and update Updater through <code>sudo servitor tui</code> on the host.</li>
         <li><strong>Logs:</strong> live bounded audit events, pagination, and diagnostic export.</li>
         <li><strong>Documents:</strong> local upload, revision history, and restore.</li>
       </ul>
@@ -179,7 +179,7 @@ docker compose ps`}</pre>
       <>
         <p>Create Backup produces a downloadable ZIP containing <code>manifest.json</code> and the persistent Kernel state as a checksummed data member. Store the archive as sensitive operational material.</p>
         <p>Browse local snapshot archive opens the native file picker directly. Kernel then stages and inspects the selected file, reporting its name, size, format, and creation time without mutating live state. Only explicit confirmation imports it. Archive bounds, allow-listed members, and SHA-256 are checked again during restore. Legacy Kernel JSON backups remain importable for migration.</p>
-        <p>After enrollment, manage automatic schedules and explicit backup runs in Kernel Settings → Backup. Saturn Synchronization provides enrollment and fleet status. The policy editor requires a Neptune agent that advertises policy protocol 1 and a compatible Saturn service. If a local agent is detected but not linked, Kernel Settings accepts a one-time Saturn setup code and hands initialization to the local Updater.</p>
+        <p>After enrollment, manage automatic schedules and explicit backup runs in Kernel Settings → Backup. Saturn Synchronization provides enrollment and fleet status. The policy editor requires a backup worker that advertises policy protocol 1 and a compatible Saturn service. If a local agent is detected but not linked, Kernel Settings accepts a one-time Saturn setup code and hands initialization to the local Updater.</p>
       </>
     ),
   },
@@ -209,7 +209,7 @@ docker compose ps`}</pre>
 docker compose logs --tail=200 kernel`}</pre>
         <h3>Service Receives 401 Or 403</h3>
         <p>Confirm that the caller uses its current Kernel credential and its principal permits every requested Register key. Operator endpoints require a browser session.</p>
-        <p>Updater host recovery resolves services.saturn.sni and services.saturn.port with its host machine principal. The standard bootstrap grants those two discovery keys; customized principals retain their operator-selected scope. On an older Kernel, the root Updater TUI offers Advanced: recovery Saturn origin override for an explicit HTTPS address. Authorization denial never silently selects a saved address.</p>
+        <p>Servitor host recovery resolves services.saturn.sni and services.saturn.port with its host machine principal. The standard bootstrap grants those two discovery keys; customized principals retain their operator-selected scope. On an older Kernel, the root Servitor TUI offers Advanced: recovery Saturn origin override for an explicit HTTPS address. Authorization denial never silently selects a saved address.</p>
         <h3>Consumer Uses An Old Revision</h3>
         <p>Check the consumer cache checksum and its last successful refresh. A valid cached revision is expected during Kernel downtime; a checksum failure must prevent the new snapshot from replacing it.</p>
       </>

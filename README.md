@@ -1,4 +1,10 @@
-# Exocortex Kernel
+# Kernel
+
+Service discovery, configuration references and operator documentation for Exocortex.
+
+**Exocortex status** · Production core
+
+[Documentation](docs/README.md) · [Releases](https://github.com/psewdon1m-exocortex/kernel/releases)
 
 ## Topology Map · Scheme 0.0.3
 

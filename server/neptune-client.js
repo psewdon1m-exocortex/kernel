@@ -37,7 +37,7 @@ function request(socketPath, projectId, controlToken, method, route, body, timeo
     });
     call.on("timeout", () => call.destroy(new Error("Neptune request timed out")));
     call.on("error", (error) => reject(Object.assign(new Error(
-      ["ENOENT", "ECONNREFUSED", "EACCES"].includes(error?.code) ? "Neptune is not installed or is unavailable on this VPS" : error.message,
+      ["ENOENT", "ECONNREFUSED", "EACCES"].includes(error?.code) ? "The backup worker is unavailable on this host" : error.message,
     ), { status: ["ENOENT", "ECONNREFUSED", "EACCES"].includes(error?.code) ? 503 : 502, code: "NEPTUNE_UNAVAILABLE" })));
     if (payload) call.write(payload);
     call.end();

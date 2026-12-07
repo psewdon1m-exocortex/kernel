@@ -52,7 +52,7 @@ function request(socketPath, controlToken, method, route, body, timeoutMs = 10_0
       const unavailable = ["ENOENT", "ECONNREFUSED", "EACCES"].includes(error?.code);
       reject(Object.assign(
         new Error(unavailable
-          ? "Updater is not installed or is unavailable on this VPS"
+          ? "Servitor is unavailable on this host"
           : error.message),
         { status: unavailable ? 503 : 502, code: unavailable ? "UPDATER_UNAVAILABLE" : "UPDATER_ERROR" },
       ));
