@@ -162,8 +162,8 @@ docker compose ps`}</pre>
       <ul>
         <li><strong>Appearance:</strong> accent color preview plus Sidebar behavior.</li>
         <li><strong>Security:</strong> Access Key rotation and session revocation.</li>
-        <li><strong>Backup:</strong> complete archive creation, direct local-file inspection and confirmed restore, plus local Neptune status and initialization.</li>
-        <li><strong>Updates:</strong> independent Kernel Register and local Updater reachability and Kernel release discovery. Check and update Updater through <code>sudo servitor tui</code> on the host.</li>
+        <li><strong>Backup:</strong> complete archive creation, direct local-file inspection and confirmed restore, plus local backup worker status and enrollment.</li>
+        <li><strong>Updates:</strong> independent Kernel Register and local Servitor reachability and Kernel release discovery. Check and update Servitor through <code>sudo servitor tui</code> on the host.</li>
         <li><strong>Logs:</strong> live bounded audit events, pagination, and diagnostic export.</li>
         <li><strong>Documents:</strong> local upload, revision history, and restore.</li>
       </ul>
@@ -179,7 +179,7 @@ docker compose ps`}</pre>
       <>
         <p>Create Backup produces a downloadable ZIP containing <code>manifest.json</code> and the persistent Kernel state as a checksummed data member. Store the archive as sensitive operational material.</p>
         <p>Browse local snapshot archive opens the native file picker directly. Kernel then stages and inspects the selected file, reporting its name, size, format, and creation time without mutating live state. Only explicit confirmation imports it. Archive bounds, allow-listed members, and SHA-256 are checked again during restore. Legacy Kernel JSON backups remain importable for migration.</p>
-        <p>After enrollment, manage automatic schedules and explicit backup runs in Kernel Settings → Backup. Saturn Synchronization provides enrollment and fleet status. The policy editor requires a backup worker that advertises policy protocol 1 and a compatible Saturn service. If a local agent is detected but not linked, Kernel Settings accepts a one-time Saturn setup code and hands initialization to the local Updater.</p>
+        <p>After enrollment, manage automatic schedules and explicit backup runs in Kernel Settings → Backup. Saturn Synchronization provides enrollment and fleet status. The policy editor requires a backup worker that advertises policy protocol 1 and a compatible Saturn service. If a local agent is detected but not linked, Kernel Settings accepts a one-time Saturn setup code and hands initialization to the local Servitor.</p>
       </>
     ),
   },

@@ -833,7 +833,7 @@ export function SettingsPage({
         if (job.state === "FAILED") throw new Error(job.message || "Backup disconnection failed");
         await new Promise(resolve => setTimeout(resolve, 1500));
       }
-      throw new Error("Neptune is still finishing an accepted backup. Check the agent status before retrying.");
+      throw new Error("The backup worker is still finishing an accepted backup. Check the agent status before retrying.");
     } catch (error) { notify((error as Error).message, "error"); }
     finally { setNeptuneUnlinking(false); }
   };
@@ -1124,10 +1124,10 @@ export function SettingsPage({
         </div>
         <div className="settings-group backup-neptune-group">
           <h3>Automatic backup to Saturn</h3>
-          <p>Neptune transfers the recovery archive to Saturn on the saved schedule.</p>
+          <p>The backup worker transfers the recovery archive to Saturn on the saved schedule.</p>
           <div className="reachability-row"><span>Servitor backup worker:</span><strong className={!neptune || neptune.configured === false ? "is-checking" : neptune.state === "linked" ? "is-reachable" : "is-unreachable"}>{!neptune ? "Checking…" : neptune.configured === false ? "Not configured" : neptune.state === "linked" ? "Service Reachability" : neptune.state === "unlinking" ? "Unlinking" : neptune.state === "upgrade_required" ? "Upgrade required · policy protocol unavailable" : neptune.state === "unlinked" ? "Detected · not linked" : neptune.state === "authorization_failed" ? "Authorization failed" : neptune.linked ? "Offline · previously linked" : "Unavailable · installation unknown"}<i aria-hidden="true" /></strong></div>
           {!neptune ? null : neptune.state === "upgrade_required" || neptune.policy_supported === false
-            ? <p>Update Saturn and Neptune to enable service-owned backup policy controls.</p>
+            ? <p>Update Saturn and Servitor to enable service-owned backup policy controls.</p>
             : <BackupPolicyPanel service="kernel" base="/api/neptune/policy" />}
           {neptune?.state === "linked" || neptune?.linked === true ? <button type="button" className="section-action backup-unlink-action" disabled={neptuneUnlinking || !["linked", "unlinking"].includes(neptune?.state ?? "")} onClick={() => void unlinkNeptune()}>{neptuneUnlinking ? "Disconnecting backup worker…" : neptune?.state === "unlinking" ? "Retry backup disconnection" : "Disconnect backup worker"}</button>
             : neptune && (neptune.state === "unlinked" || neptune.installed === false || neptune.state === "authorization_failed" || neptune.linked === false)
@@ -1146,11 +1146,11 @@ export function SettingsPage({
       <div className="settings-content updates-content">
         <div className="settings-group update-pipeline-group">
           <h3>Update pipeline</h3>
-          <p>Release discovery comes from Kernel Register; replacement and rollback are performed by the local Updater.</p>
+          <p>Release discovery comes from Kernel Register; replacement and rollback are performed by the local Servitor.</p>
           <p>Current installed version: <strong className="accent-text">{updaterStatus?.kernel_version ?? "Loading..."}</strong></p>
           <div className="update-statuses">
             <div className="reachability-row">
-              <span>Local updater agent:</span>
+              <span>Local Servitor:</span>
               <strong className={updaterStatus?.available ? "is-reachable" : updaterStatus ? "is-unreachable" : "is-checking"}>{updaterStatus?.available ? "Service Reachability" : updaterStatus ? "Service Unavailable" : "Checking"}<i aria-hidden="true" /></strong>
             </div>
             <div className="reachability-row">

@@ -149,11 +149,11 @@ test("operator can navigate every Kernel section", async ({ page }) => {
   expect(backupGeometry?.height ?? 0).toBeLessThan(782);
   await expect(backupSection.getByRole("button", { name: "Create and download snapshot" })).toBeVisible();
   await expect(backupSection.getByRole("button", { name: "Browse local snapshot archive" })).toBeVisible();
-  await expect(backupSection.getByText("Local Neptune agent:", { exact: true })).toBeVisible();
+  await expect(backupSection.getByText("Servitor backup worker:", { exact: true })).toBeVisible();
   await expect(backupSection.getByRole("heading", { name: "Automatic backup to Saturn" })).toBeVisible();
-  await expect(backupSection.getByText("Initialize Neptune to enable automatic backups.", { exact: true })).toBeVisible();
+  await expect(backupSection.getByText("Connect the backup worker to enable automatic backups.", { exact: true })).toBeVisible();
   await expect(backupSection.getByRole("button", { name: "Retry policy status" })).toBeHidden();
-  await expect(backupSection.getByRole("button", { name: "Check Neptune for updates" })).toHaveCount(0);
+  await expect(backupSection.getByRole("button", { name: "Check Servitor for updates" })).toHaveCount(0);
   const updatesSection = page.locator("[data-settings-section='updates']");
   const updatesGeometry = await updatesSection.boundingBox();
   expect(Math.abs((updatesGeometry?.width ?? 0) - 1610)).toBeLessThanOrEqual(1);
