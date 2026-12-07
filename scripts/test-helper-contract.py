@@ -7,7 +7,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 bundle = Path(sys.argv[1]).resolve()
-expected_version = (root / ".release/updater.version").read_text(encoding="utf-8").strip()
+expected_version = (root / ".release/servitor.version").read_text(encoding="utf-8").strip()
 assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", expected_version)
 required = [
     "install.sh",

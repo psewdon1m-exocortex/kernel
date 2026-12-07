@@ -13,9 +13,9 @@ the release, draw an element in the preview, and confirm activation. **Roll
 back Scheme** restores the previous editor without a network request and
 preserves the saved map. A Kernel upgrade retains the selected editor.
 
-## Outdoor service tokens · Pluto and Neptune Windows
+## Outdoor service tokens · Pluto and Hyperion
 
-Kernel0.4.1 prepares the two-step Neptune→Hyperion transition. New clients may
+Kernel 0.4.1 introduced the two-step Neptune→Hyperion transition. New clients may
 use the `hyperion-v1` preset and `repositories.hyperion.url`. Existing
 `neptune-v1` identities keep the exact stored token hash, ID, enabled state and
 key list. Only those two versioned Outdoor presets gain a read alias between
@@ -29,7 +29,7 @@ client has installed Neptune0.2.5 and the repository is renamed, set both
 repository keys to `https://github.com/psewdon1m-exocortex/hyperion`. Do not remove
 the legacy key during the transition. No tokens need to be regenerated.
 
-Settings → Security provides individually named Outdoor service tokens, disclosed once on creation or rotation. Choose the **Pluto outdoor token** or **Neptune outdoor token** preset; Kernel stores the preset and enforces its exact, versioned Register key allow-list. Neptune Windows uses the outdoor-only `POST /api/v1/outdoor/resolve` endpoint, which rejects the shared internal Kernel service token. Existing Pluto clients and pre-preset Pluto tokens remain compatible with `POST /api/v1/register/resolve`; an omitted preset in legacy token-creation automation is interpreted as `pluto-v1` during the migration window.
+Settings → Security provides individually named Outdoor service tokens, disclosed once on creation or rotation. Choose the **Pluto outdoor token** or **Hyperion outdoor token** preset; Kernel stores the preset and enforces its exact, versioned Register key allow-list. Hyperion for Windows uses the outdoor-only `POST /api/v1/outdoor/resolve` endpoint, which rejects the shared internal Kernel service token. Existing Pluto clients and pre-preset Pluto tokens remain compatible with `POST /api/v1/register/resolve`; an omitted preset in legacy token-creation automation is interpreted as `pluto-v1` during the migration window.
 
 The `pluto-v1` preset permits `services.saturn.sni`, `services.saturn.port` and `repositories.pluto.url`. The `neptune-v1` preset permits those Saturn coordinates required for Windows synchronization (`services.saturn.sni`, `services.saturn.port`, `services.saturn.paths.sync`, `services.saturn.paths.sync_preferences`) plus `repositories.neptune.url`. Secret values, full Register/Constitution access, operator APIs and internal machine control are denied. Revoke and rotation invalidate the former token immediately; Saturn folder access remains a separate device credential.
 
@@ -417,13 +417,12 @@ The current six-service deployment, trust, recovery and acceptance contract is d
 ## Unified updates (protocol 2)
 
 See [Update protocol, saved ZIP and first migration](docs/UPDATE-PROTOCOL.md).
-The UI uses Updater **0.5.0**, an exact selected version, the standard ZIP saved
+The UI uses Servitor, an exact selected version, the standard ZIP saved
 on the operator PC, and durable status/progress for Kernel releases. Shared
-Updater, Neptune, Gryphon and Wyvern release operations use `sudo updater tui`
+Servitor, Gryphon and Wyvern release operations use `sudo servitor tui`
 on the host. No update ZIP is retained on the application host.
 
-Release builds pin the published Updater 0.5.0 installer by the SHA-256 in
-`.release/updater.sha256` and verify it before extraction. This digest was
+Release builds pin the published Servitor compatibility installer by the SHA-256 in
+`.release/servitor.sha256` and verify it before extraction. This digest was
 verified against the production-signed Updater manifest and existing trust key.
-The host-dependency release gate now requires Updater 0.6.3; update the pin and
-digest after that signed release is published.
+The host-dependency gate verifies the exact signed release and its separately declared compatibility minimum.

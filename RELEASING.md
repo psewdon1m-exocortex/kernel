@@ -16,7 +16,7 @@ service-qualified `kernel-v...` namespace may invoke the release workflow.
 
 1. Update `kernel/package.json`, `KERNEL_VERSION` examples and `CHANGELOG.md`.
 2. Run `npm test`, `npm run build` and `npm run test:browser` from `kernel/`.
-3. Set `.release/updater.version` to an existing checksummed release from the
+3. Set `.release/servitor.version` to an existing checksummed release from the
    independent Updater repository.
 4. Commit the release state and push `kernel-vX.Y.Z` to the Kernel repository.
 5. `.github/workflows/release.yml` downloads and verifies the pinned Updater,
