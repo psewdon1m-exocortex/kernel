@@ -86,7 +86,7 @@ export function SchemeUpdateSettings() {
         <button type="button" className="section-action" disabled={!selected || busy} onClick={() => void run("stage")}>Stage Scheme version</button>
       </div>}
       {state?.staged && <div className="scheme-preview">
-        <p>Add an element to the preview to verify Scheme {state.staged.version} before activating it.</p>
+        <p>Right-click the preview canvas and add an element to verify Scheme {state.staged.version} before activating it.</p>
         <SchemeFrame key={`${state.staged.digest}-${state.outcome?.tag ?? ""}`} title="Scheme update preview"
           artifact={state.staged} initial={empty} onChange={setPreview} />
         <button type="button" className="section-action" disabled={!preview?.document.elements.length || busy}

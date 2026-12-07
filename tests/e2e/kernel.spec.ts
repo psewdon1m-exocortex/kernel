@@ -335,7 +335,13 @@ test("Topology embeds Forge Scheme and preserves drawn shapes after reopening", 
   await page.getByRole("button", { name: "Hide surrounding interface" }).click();
   await expect(page.locator(".kernel-shell")).toHaveClass(/topology-focus/);
   await expect.poll(async () => (await topology.boundingBox())?.x).toBeCloseTo(7, 0);
-  await page.getByRole("button", { name: "Show surrounding interface" }).click();
+  await page.getByRole("button", { name: "Versions", exact: true }).click();
+  const versions = page.getByRole("dialog", { name: "Topology versions" });
+  await expect(versions).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(versions).toBeHidden();
+  await expect(page.locator(".kernel-shell")).toHaveClass(/topology-focus/);
+  await page.keyboard.press("Escape");
   await expect(page.locator(".kernel-shell")).not.toHaveClass(/topology-focus/);
 
   await drawSchemeShape(page, editor, "rectangle");
@@ -348,6 +354,12 @@ test("Topology embeds Forge Scheme and preserves drawn shapes after reopening", 
 
   await page.reload();
   await expect(editor.locator(".react-flow__node")).toHaveCount(before + 2);
+  await page.setViewportSize({ width: 320, height: 640 });
+  const frame = page.getByTitle("Topology Map Scheme", { exact: true });
+  await expect.poll(async () => {
+    const bounds = await frame.boundingBox();
+    return !!bounds && bounds.x >= 0 && bounds.x + bounds.width <= 320 && bounds.y + bounds.height <= 640;
+  }).toBe(true);
   await page.getByRole("button", { name: "Versions", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Topology versions" })).toContainText("ACTIVE");
 });

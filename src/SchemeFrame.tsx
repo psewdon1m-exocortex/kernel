@@ -4,19 +4,22 @@ type Graph = { elements: unknown[]; lines: unknown[]; viewport: { x: number; y: 
 export type SchemeProject = { format: "forge-scheme"; schemaVersion: 1; document: Graph };
 export type SchemeArtifact = { version: string; tag: string | null; digest: string; protocol: 1 };
 
-export function SchemeFrame({ artifact, initial, title, onChange }: {
+export function SchemeFrame({ artifact, initial, title, onChange, onEscape }: {
   artifact: SchemeArtifact;
   initial: SchemeProject;
   title: string;
   onChange(project: SchemeProject): void;
+  onEscape?(): void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const connection = useRef<MessagePort | null>(null);
   const timeout = useRef(0);
   const [failed, setFailed] = useState(false);
   const change = useRef(onChange);
+  const escape = useRef(onEscape);
   const document = useRef(initial.document);
   useEffect(() => { change.current = onChange; }, [onChange]);
+  useEffect(() => { escape.current = onEscape; }, [onEscape]);
   useEffect(() => () => {
     connection.current?.close();
     window.clearTimeout(timeout.current);
@@ -37,8 +40,13 @@ export function SchemeFrame({ artifact, initial, title, onChange }: {
         channel.port1.postMessage({ type: "initialize", document: document.current });
         return;
       }
+      if (!ready) return;
+      if (data?.type === "escape") {
+        escape.current?.();
+        return;
+      }
       const graph = data?.document;
-      if (ready && data?.type === "document" && Array.isArray(graph?.elements) && Array.isArray(graph.lines) && graph.viewport) {
+      if (data?.type === "document" && Array.isArray(graph?.elements) && Array.isArray(graph.lines) && graph.viewport) {
         window.clearTimeout(timeout.current);
         change.current({ format: "forge-scheme", schemaVersion: 1, document: graph });
       }

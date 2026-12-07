@@ -25,6 +25,21 @@ export function TopologyPage({ notify, focusMode, onFocusModeChange, registerFlu
   const writing = useRef<Promise<boolean> | undefined>(undefined);
   const conflicted = useRef(false);
 
+  const exitFocus = useCallback(() => {
+    if (focusMode && !history && !restore) void onFocusModeChange(false);
+  }, [focusMode, history, restore, onFocusModeChange]);
+
+  useEffect(() => {
+    if (!focusMode || history || restore) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.repeat) return;
+      if (event.target instanceof Element && event.target.closest("[role='dialog'], input, textarea, select, [contenteditable=true]")) return;
+      exitFocus();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [focusMode, history, restore, exitFocus]);
+
   const load = useCallback(async () => {
     const result = await api<Topology>("/api/topology");
     cursor.current = result;
@@ -149,7 +164,8 @@ export function TopologyPage({ notify, focusMode, onFocusModeChange, registerFlu
       </>}
       {(!map || conflicted.current) && <button type="button" onClick={() => void refresh()}>Reload map</button>}
     </div>
-    {map && <SchemeFrame key={map.revision + map.editor.digest} title="Topology Map Scheme" artifact={map.editor} initial={map.project} onChange={change} />}
+    {map && <SchemeFrame key={map.revision + map.editor.digest} title="Topology Map Scheme" artifact={map.editor}
+      initial={map.project} onChange={change} onEscape={exitFocus} />}
 
     {history && <Modal title="Topology versions" width={900} onClose={() => setHistory(undefined)}>
       <div className="version-list">
