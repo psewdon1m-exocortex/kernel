@@ -20,22 +20,22 @@ function request(socketPath, projectId, controlToken, method, route, body, timeo
       let size = 0;
       response.on("data", (chunk) => {
         size += chunk.length;
-        if (size > 1024 * 1024) response.destroy(new Error("Neptune response exceeds 1 MB"));
+        if (size > 1024 * 1024) response.destroy(new Error("Servitor Backup response exceeds 1 MB"));
         else chunks.push(chunk);
       });
       response.on("error", reject);
       response.on("end", () => {
         let result = {};
         try { result = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); }
-        catch { reject(Object.assign(new Error("Neptune returned invalid JSON"), { status: 502 })); return; }
+        catch { reject(Object.assign(new Error("Servitor Backup returned invalid JSON"), { status: 502 })); return; }
         if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
-          reject(Object.assign(new Error(result.error || `Neptune returned HTTP ${response.statusCode}`), { status: [400, 404, 409, 410, 413, 422, 426, 503].includes(response.statusCode) ? response.statusCode : 502, upstreamStatus: response.statusCode }));
+          reject(Object.assign(new Error(result.error || `Servitor Backup returned HTTP ${response.statusCode}`), { status: [400, 404, 409, 410, 413, 422, 426, 503].includes(response.statusCode) ? response.statusCode : 502, upstreamStatus: response.statusCode }));
           return;
         }
         resolve(result);
       });
     });
-    call.on("timeout", () => call.destroy(new Error("Neptune request timed out")));
+    call.on("timeout", () => call.destroy(new Error("Servitor Backup request timed out")));
     call.on("error", (error) => reject(Object.assign(new Error(
       ["ENOENT", "ECONNREFUSED", "EACCES"].includes(error?.code) ? "The backup worker is unavailable on this host" : error.message,
     ), { status: ["ENOENT", "ECONNREFUSED", "EACCES"].includes(error?.code) ? 503 : 502, code: "NEPTUNE_UNAVAILABLE" })));
@@ -48,7 +48,7 @@ const REQUIRED_POLICY_PROTOCOL = 1;
 
 export function createNeptuneClient(socketPath, projectId, controlTokenFile, transport = request) {
   const token = () => {
-    if (!controlTokenFile) throw Object.assign(new Error("Neptune control token is not configured"), { status: 503, code: "NEPTUNE_NOT_CONFIGURED" });
+    if (!controlTokenFile) throw Object.assign(new Error("Servitor Backup control token is not configured"), { status: 503, code: "NEPTUNE_NOT_CONFIGURED" });
     return fs.readFileSync(controlTokenFile, "utf8").trim();
   };
   let lastKnown = null;
@@ -70,11 +70,11 @@ export function createNeptuneClient(socketPath, projectId, controlTokenFile, tra
         } catch (error) {
           return { ...lastKnown, installed: true, linked: error.upstreamStatus === 404 ? false : lastKnown?.linked ?? null,
             state: error.upstreamStatus === 404 ? "unlinked" : [401,403].includes(error.upstreamStatus) ? "authorization_failed" : "unavailable",
-            version: health.version ?? lastKnown?.version ?? null, error: "Scoped Neptune status could not be verified" };
+            version: health.version ?? lastKnown?.version ?? null, error: "Scoped backup worker status could not be verified" };
         }
       } catch {
         return { ...lastKnown, installed: lastKnown?.installed ?? null, linked: lastKnown?.linked ?? null,
-          state: "unavailable", version: lastKnown?.version ?? null, error: "Neptune is unreachable; installation state is not confirmed" };
+          state: "unavailable", version: lastKnown?.version ?? null, error: "Servitor Backup is unreachable; installation state is not confirmed" };
       }
     },
     policy: async (method = "GET", body, suffix = "") => {

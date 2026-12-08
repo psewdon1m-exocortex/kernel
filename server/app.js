@@ -402,7 +402,7 @@ export function createKernelApp(options) {
   });
   const schemeEditor = createSchemeEditor({ store, dataDir, publicKeyHex: schemeReleasePublicKeyHex, fetcher: schemeReleaseFetch });
 	if (updaterMachineToken || updaterHostID) {
-		if (!updaterMachineToken || !/^[a-z][a-z0-9_-]{0,63}$/.test(updaterHostID) || updaterMachineToken === apiToken) throw new Error("Invalid Updater machine bootstrap identity");
+		if (!updaterMachineToken || !/^[a-z][a-z0-9_-]{0,63}$/.test(updaterHostID) || updaterMachineToken === apiToken) throw new Error("Invalid Servitor machine bootstrap identity");
 		const token_sha256 = createHash("sha256").update(updaterMachineToken).digest("hex");
 		const id = "updater_" + updaterHostID;
 		const marker = "updater_machine_bootstrap_" + updaterHostID;
@@ -419,7 +419,7 @@ export function createKernelApp(options) {
 		const current = loadPrincipals(store);
 		const existing = current.find(item => item.id === id);
 		const provisioned = store.getSetting(marker);
-		if (provisioned && provisioned !== token_sha256 || existing && existing.token_sha256 !== token_sha256) throw new Error("Updater machine identity changed; explicit migration is required");
+		if (provisioned && provisioned !== token_sha256 || existing && existing.token_sha256 !== token_sha256) throw new Error("Servitor machine identity changed; explicit migration is required");
 		// Upgrade only the original bootstrap grant, once. An operator-edited or
 		// revoked principal must never regain a key after a later restart.
 		const migrateWindowGrant = existing && provisioned === token_sha256 &&
@@ -1452,7 +1452,7 @@ export function createKernelApp(options) {
     return res.set("X-Neptune-Ready", "1").status(204).end();
   });
   app.post("/api/internal/neptune/backup", async (req, res) => {
-    if (!authorizeNeptuneExport(req)) return res.status(401).json({ error: "Neptune export token is required" });
+    if (!authorizeNeptuneExport(req)) return res.status(401).json({ error: "Servitor Backup export token is required" });
     backupPolicy.assertExportReady();
     const archive = await currentBackup();
     const checksum = createHash("sha256").update(archive).digest("hex");
@@ -1475,7 +1475,7 @@ export function createKernelApp(options) {
   app.get("/api/neptune/policy", requireOperator, async (_req, res) => res.json(await backupPolicy.read()));
   app.put("/api/neptune/policy", requireOperator, async (req, res) => res.json(await backupPolicy.mutate(req.body)));
   app.get("/api/neptune/policy/runs", requireOperator, async (_req, res) => res.json(await backupPolicy.runs()));
-  app.post("/api/neptune/policy/runs", requireOperator, (_req, res) => res.status(403).json({ message: "Manual Neptune runs are unavailable; configure the automatic schedule in Settings" }));
+  app.post("/api/neptune/policy/runs", requireOperator, (_req, res) => res.status(403).json({ message: "Manual backup runs are unavailable; configure the automatic schedule in Settings" }));
 
   app.post("/api/neptune/initialize", requireOperator, async (req, res, next) => {
     try {
@@ -1664,7 +1664,7 @@ export function createKernelApp(options) {
         !updaterControlToken
         || !verifyApiToken(req.get("x-updater-token") ?? "", updaterControlToken)
       ) {
-        return res.status(403).json({ error: "Updater authentication required" });
+        return res.status(403).json({ error: "Servitor authentication required" });
       }
       next();
     },
