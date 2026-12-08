@@ -13,12 +13,13 @@ image_reference="${IMAGE_REFERENCE:?IMAGE_REFERENCE is required}"
 image_digest="${IMAGE_DIGEST:?IMAGE_DIGEST is required}"
 updater_dir="${UPDATER_BUNDLE_DIR:?UPDATER_BUNDLE_DIR is required}"
 updater_version="${UPDATER_BUNDLE_VERSION:?UPDATER_BUNDLE_VERSION is required}"
+[[ "$updater_version" == "$(tr -d '[:space:]' < "$root/.release/servitor.version")" ]] || { echo 'Servitor pin mismatch' >&2; exit 6; }
 
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || exit 2
 [[ -f "$updater_dir/install.sh" && -f "$updater_dir/updater-linux-amd64" && \
    -f "$updater_dir/systemd/updater.service" && -f "$updater_dir/release-trust/updater.pem" && \
    -f "$updater_dir/release-trust/neptune.pem" && -f "$updater_dir/release-trust/gryphon.pem" ]] || {
-  echo "Verified Updater install bundle is incomplete" >&2
+  echo "Verified Servitor install bundle is incomplete" >&2
   exit 3
 }
 
@@ -30,10 +31,11 @@ cp "$root/compose.yaml" "$root/compose.production.yaml" "$root/compose.updater.y
   "$root/nginx.security.conf" "$stage/"
 cp -R "$updater_dir" "$stage/updater"
 helper_root="${HOST_HELPER_BUNDLE_DIR:-$root/.release-inputs/helpers}"
-test -f "$helper_root/neptune/neptune-linux-release-linux-x64.json.sig.json"
-test -f "$helper_root/neptune/neptune-linux-$(tr -d '[:space:]' < "$root/.release/neptune.version")-linux-x64.tar.gz"
-mkdir -p "$stage/helpers"
-cp -R "$helper_root/neptune" "$stage/helpers/"
+mkdir -p "$stage/helpers/servitor-backup"
+for member in "servitor-$updater_version-linux-amd64.tar.gz" servitor-release-linux-amd64.json servitor-release-linux-amd64.json.sig.json; do
+  test -f "$helper_root/servitor-backup/$member"
+  cp "$helper_root/servitor-backup/$member" "$stage/helpers/servitor-backup/"
+done
 find "$stage/updater" -type f -name '*.sh' -exec chmod 0755 {} +
 chmod 0755 "$stage/install.sh" "$stage/updater/updater-linux-amd64"
 sed -i \

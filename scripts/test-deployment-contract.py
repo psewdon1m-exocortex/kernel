@@ -63,8 +63,10 @@ assert "KERNEL_ACCESS_KEY must contain at least" not in installer
 assert 'case "$access_key"' not in installer
 assert 'set_env KERNEL_ACCESS_KEY' not in installer
 assert "credential_root=/etc/exocortex/bootstrap-credentials" in installer
-assert "updater neptune install --bundle" in installer
-assert "updater host configure-kernel" in installer
+assert 'servitor backup install --payload "$SERVITOR_BACKUP_BUNDLE"' in installer
+assert "servitor backup enroll --head kernel --project kernel" in installer
+assert "updater neptune install" not in installer
+assert "servitor host configure-kernel" in installer
 assert "chmod 0600" in installer and "chown root:root" in installer
 if shutil.which("sh"):
     for script in ["bootstrap.sh", "install.sh"]:

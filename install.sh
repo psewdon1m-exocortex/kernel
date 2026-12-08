@@ -4,6 +4,7 @@ set -eu
 ACTION="${1:-install}"
 INSTALL_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ENV_FILE="$INSTALL_DIR/.env"
+SERVITOR_BACKUP_BUNDLE="$INSTALL_DIR/helpers/servitor-backup"
 
 require_root() {
   [ "$(id -u)" -eq 0 ] || { echo "Run kernel-install as root." >&2; exit 4; }
@@ -108,13 +109,13 @@ prepare_updater_machine() {
 enable_backup() {
   require_root
   [ -f "$ENV_FILE" ] || { echo "Install Kernel first." >&2; exit 2; }
-  command -v updater >/dev/null 2>&1 || { echo "Updater is required." >&2; exit 3; }
+  command -v servitor >/dev/null 2>&1 || { echo "Servitor is required." >&2; exit 3; }
   prepare_neptune_mounts
-  updater neptune install --head kernel
+  servitor backup install --payload "$SERVITOR_BACKUP_BUNDLE"
   enrollment_code=${NEPTUNE_ENROLLMENT_CODE:-}
   if [ -z "$enrollment_code" ]; then printf 'Saturn one-time setup code: ' >&2; stty -echo; trap 'stty echo' EXIT HUP INT TERM; IFS= read -r enrollment_code; stty echo; trap - EXIT HUP INT TERM; printf '\n' >&2; fi
   port=$(get_env KERNEL_LISTEN_PORT); port=${port:-18180}
-  printf '%s\n' "$enrollment_code" | updater neptune enroll --head kernel --project kernel --export-url "http://127.0.0.1:$port/api/internal/neptune/backup"
+  printf '%s\n' "$enrollment_code" | servitor backup enroll --head kernel --project kernel --export-url "http://127.0.0.1:$port/api/internal/neptune/backup"
   unset enrollment_code
   echo "Kernel automatic backup is connected. Manage its schedule in Saturn Synchronization."
 }
@@ -187,8 +188,8 @@ install_kernel() {
   prepare_updater_machine
   cd "$INSTALL_DIR"
   "$INSTALL_DIR/updater/install.sh" kernel "$ENV_FILE" "$INSTALL_DIR/updater/updater-linux-amd64"
-  updater host configure-kernel --url "$(get_env KERNEL_URL)" --token-file "$(get_env UPDATER_MACHINE_TOKEN_HOST_FILE)" "$(get_env UPDATER_HOST_ID)"
-  updater neptune install --bundle "$INSTALL_DIR/helpers/neptune"
+  servitor host configure-kernel --url "$(get_env KERNEL_URL)" --token-file "$(get_env UPDATER_MACHINE_TOKEN_HOST_FILE)" "$(get_env UPDATER_HOST_ID)"
+  servitor backup install --payload "$SERVITOR_BACKUP_BUNDLE"
   docker compose --env-file "$ENV_FILE" -f compose.production.yaml config -q
   docker compose --env-file "$ENV_FILE" -f compose.production.yaml up -d
   port=$(get_env KERNEL_LISTEN_PORT)
