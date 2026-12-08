@@ -97,7 +97,7 @@ prepare_updater_machine() {
   install -d -o root -g root -m 0700 /etc/exocortex
   token_file=/etc/exocortex/updater-kernel.token
   if [ ! -e "$token_file" ]; then umask 0077; random_hex 32 >"$token_file"; fi
-  [ -f "$token_file" ] && [ ! -L "$token_file" ] && [ "$(stat -c '%u' "$token_file")" = 0 ] || { echo 'Unsafe Updater machine token file' >&2; exit 2; }
+  [ -f "$token_file" ] && [ ! -L "$token_file" ] && [ "$(stat -c '%u' "$token_file")" = 0 ] || { echo 'Unsafe Servitor machine token file' >&2; exit 2; }
   chown root:kernel-machine "$token_file"
   chmod 0640 "$token_file"
   host_id=host-$(sha256sum /etc/machine-id | cut -c1-24)
